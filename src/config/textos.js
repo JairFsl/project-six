@@ -5,7 +5,6 @@
 export const TEXTOS = {
   pt: {
     'boot.carregando': 'CARREGANDO...',
-    'html.gire': 'GIRE O CELULAR<br />PARA JOGAR ↻',
 
     'menu.titulo': 'DIA DO\nALUGUEL',
     'menu.sub1': 'COBRE O ALUGUEL DOS 6 INQUILINOS',
@@ -45,7 +44,6 @@ export const TEXTOS = {
 
   en: {
     'boot.carregando': 'LOADING...',
-    'html.gire': 'TURN YOUR PHONE<br />TO PLAY ↻',
 
     'menu.titulo': 'RENT\nDAY',
     'menu.sub1': 'COLLECT THE RENT FROM ALL 6 TENANTS',

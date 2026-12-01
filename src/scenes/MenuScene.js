@@ -43,9 +43,9 @@ export default class MenuScene extends Phaser.Scene {
       if (this.comecou) return;
       this.comecou = true;
       if (toque && this.scale.fullscreenAvailable && !this.scale.isFullscreen) {
+        // tela cheia, sem travar a orientação: dá para jogar em pé ou deitado
         try {
           this.scale.startFullscreen();
-          screen.orientation?.lock?.('landscape').catch(() => {});
         } catch (e) { /* alguns navegadores não deixam */ }
       }
       this.cameras.main.fadeOut(250, 43, 22, 84);

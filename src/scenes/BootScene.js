@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { LARGURA, ALTURA, FONTE, TEXTO, SPRITE_JOGADOR, SPRITE_FLAMINGO } from '../config/constants.js';
 import { t, aplicarNoHtml } from '../i18n/idioma.js';
+import { criarBotoesToque } from '../input/BotoesToque.js';
 
 // Carrega todas as imagens e cria as animações usadas no jogo.
 export default class BootScene extends Phaser.Scene {
@@ -29,7 +30,9 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create() {
-    aplicarNoHtml(); // aviso "gire o celular" no idioma salvo
+    aplicarNoHtml();
+    // botões de toque da página (aparecem só durante a fase, em aparelhos de toque)
+    this.registry.set('botoesToque', criarBotoesToque(this.game));
     const a = this.anims;
     const q = SPRITE_JOGADOR.quadros;
     a.create({ key: 'p-parado', frames: a.generateFrameNumbers('protagonista', { start: q.parado[0], end: q.parado[1] }), frameRate: 4, repeat: -1 });

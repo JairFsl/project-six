@@ -5,7 +5,8 @@ import { t, tr, formatarDinheiro } from '../i18n/idioma.js';
 const COR_HP = 0x40e0d0;       // turquesa (o chefe é rosa)
 const COR_HP_VAZIO = 0x4a2a6a;
 
-// HUD (barra de HP, dinheiro, barra do chefe, avisos, botão de pause) + botões de toque.
+// HUD (barra de HP, dinheiro, barra do chefe, avisos, botão de pause).
+// Os botões de toque são elementos da página (src/input/BotoesToque.js); a HUD só mostra/esconde.
 // Recebe eventos da fase via `game.events` com prefixo "hud:".
 // O botão de pause emite `jogo:pausar`; a fase decide se pode pausar.
 export default class UIScene extends Phaser.Scene {
@@ -23,7 +24,7 @@ export default class UIScene extends Phaser.Scene {
 
     this.criarBarraChefe();
     this.criarBotaoPausa();
-    this.criarBotoesToque();
+    this.registry.get('botoesToque')?.mostrar(true);
 
     const ouvir = {
       'hud:vida': (v) => this.atualizarHP(v),
@@ -40,6 +41,7 @@ export default class UIScene extends Phaser.Scene {
     for (const [ev, fn] of Object.entries(ouvir)) this.game.events.on(ev, fn, this);
     this.events.once('shutdown', () => {
       for (const [ev, fn] of Object.entries(ouvir)) this.game.events.off(ev, fn, this);
+      this.registry.get('botoesToque')?.mostrar(false);
       const toque = this.registry.get('toque');
       if (toque) Object.keys(toque).forEach((k) => (toque[k] = false));
     });
@@ -53,7 +55,6 @@ export default class UIScene extends Phaser.Scene {
   atualizarTextos() {
     this.textoDinheiro.setText(formatarDinheiro(this.dinheiro));
     if (this.dadosChefe) this.nomeChefe.setText(tr(this.dadosChefe));
-    for (const b of this.botoes) b.texto?.setText(t(b.chave));
   }
 
   // ----------------------------------------------------------- HP do jogador
@@ -148,58 +149,5 @@ export default class UIScene extends Phaser.Scene {
     // escala (e não largura) para a barra continuar presa na borda direita
     this.preenchimento.setScale(Math.max(0, r), 1);
     if (r <= 0.5) this.preenchimento.setFillStyle(0xffb000);
-  }
-
-  // ----------------------------------------------------------- botões de toque
-  criarBotoesToque() {
-    this.toque = this.registry.get('toque');
-    const y = ALTURA - 43;
-    this.botoes = [
-      { acao: 'esquerda', x: 48, y, r: 29, rotulo: '◀' },
-      { acao: 'direita', x: 125, y, r: 29, rotulo: '▶' },
-      { acao: 'tiro', x: LARGURA - 125, y, r: 29, chave: 'hud.tiro' },
-      { acao: 'pulo', x: LARGURA - 48, y: y - 19, r: 35, chave: 'hud.pulo' },
-    ];
-    this.camadaToque = this.add.container(0, 0).setVisible(this.sys.game.device.input.touch);
-    for (const b of this.botoes) {
-      b.circulo = this.add.circle(b.x, b.y, b.r, 0xffffff, 0.18).setStrokeStyle(2, 0xffd1e3, 0.6);
-      this.camadaToque.add(b.circulo);
-      if (b.rotulo === '◀' || b.rotulo === '▶') {
-        const tri = b.rotulo === '◀'
-          ? this.add.triangle(b.x, b.y, 16, 0, 16, 21, 0, 10.5, 0xffd1e3, 0.9)
-          : this.add.triangle(b.x, b.y, 0, 0, 0, 21, 16, 10.5, 0xffd1e3, 0.9);
-        this.camadaToque.add(tri);
-      } else {
-        b.texto = this.add.text(b.x, b.y, t(b.chave), this.estilo(TEXTO.pequeno, '#ffd1e3')).setOrigin(0.5);
-        this.camadaToque.add(b.texto);
-      }
-    }
-    // se o primeiro toque acontecer num aparelho "híbrido", mostra os botões
-    this.input.on('pointerdown', (p) => {
-      if (p.wasTouch) this.camadaToque.setVisible(true);
-    });
-  }
-
-  update() {
-    if (!this.camadaToque.visible) return;
-    const estado = { esquerda: false, direita: false, pulo: false, tiro: false };
-    for (const p of this.input.manager.pointers) {
-      if (!p.isDown) continue;
-      // cada dedo aciona o botão mais próximo (até 54px de distância)
-      let melhor = null;
-      let menor = 54;
-      for (const b of this.botoes) {
-        const dist = Phaser.Math.Distance.Between(p.x, p.y, b.x, b.y);
-        if (dist < menor) {
-          menor = dist;
-          melhor = b;
-        }
-      }
-      if (melhor) estado[melhor.acao] = true;
-    }
-    for (const b of this.botoes) {
-      this.toque[b.acao] = estado[b.acao];
-      b.circulo.setFillStyle(0xffffff, estado[b.acao] ? 0.45 : 0.18);
-    }
   }
 }

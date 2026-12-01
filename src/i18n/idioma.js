@@ -55,9 +55,7 @@ export function formatarDinheiro(valor) {
   return `R$ ${valor.toLocaleString(atual === 'pt' ? 'pt-BR' : 'en-US')}`;
 }
 
-// Textos que ficam fora do canvas (aviso "gire o celular" e o lang da página)
+// Idioma da página (atributo lang do html)
 export function aplicarNoHtml() {
   document.documentElement.lang = atual === 'pt' ? 'pt-BR' : 'en';
-  const gire = document.getElementById('gire');
-  if (gire) gire.innerHTML = t('html.gire');
 }
