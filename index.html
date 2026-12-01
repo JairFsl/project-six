@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#2b1654" />
+    <title>Dia do Aluguel</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #1a0d33;
+        overflow: hidden;
+        touch-action: none;
+        box-sizing: border-box;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #jogo { width: 100%; height: 100%; }
+      #jogo canvas { image-rendering: pixelated; }
+      #gire {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        background: #2b1654;
+        color: #ffb3d1;
+        font-family: 'Pixelify Sans', monospace;
+        font-size: 14px;
+        line-height: 2;
+        text-align: center;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      @media (orientation: portrait) and (pointer: coarse) {
+        #gire { display: flex; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="jogo"></div>
+    <div id="gire">GIRE O CELULAR<br />PARA JOGAR ↻</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
