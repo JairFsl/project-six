@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { LARGURA, ALTURA, FONTE, PROF } from '../config/constants.js';
+import { LARGURA, CHAO_Y, TILE, FONTE, TEXTO, PROF } from '../config/constants.js';
 import Cenario from '../objects/Cenario.js';
+import { criarTecla, criarMouse } from '../objects/Teclas.js';
+import { t } from '../i18n/idioma.js';
 
 export default class MenuScene extends Phaser.Scene {
   constructor() {
@@ -12,35 +14,30 @@ export default class MenuScene extends Phaser.Scene {
     this.scrollFalso = 0;
 
     // calçadão
-    for (let x = 0; x < LARGURA; x += 16) {
-      this.add.image(x, 240, 'tiles', 0).setOrigin(0).setDepth(PROF.tiles);
-      this.add.image(x, 256, 'tiles', 1).setOrigin(0).setDepth(PROF.tiles);
+    for (let x = 0; x < LARGURA; x += TILE) {
+      this.add.image(x, CHAO_Y, 'tiles', 0).setOrigin(0).setDepth(PROF.tiles);
+      this.add.image(x, CHAO_Y + TILE, 'tiles', 1).setOrigin(0).setDepth(PROF.tiles);
+      this.add.image(x, CHAO_Y + TILE * 2, 'tiles', 1).setOrigin(0).setDepth(PROF.tiles);
     }
-    this.add.sprite(70, 240, 'protagonista').setOrigin(0.5, 1).setDepth(PROF.jogador).play('p-parado');
+    this.add.sprite(93, CHAO_Y, 'protagonista').setOrigin(0.5, 1).setDepth(PROF.jogador).play('p-parado');
 
     const estilo = (tam, cor) => ({ fontFamily: FONTE, fontSize: `${tam}px`, color: cor });
 
     // título com sombra
-    this.add.text(LARGURA / 2 + 2, 52, 'DIA DO\nALUGUEL', { ...estilo(40, '#3a1450'), fontStyle: 'bold', align: 'center', lineSpacing: 6 }).setOrigin(0.5).setDepth(PROF.texto);
-    const titulo = this.add.text(LARGURA / 2, 50, 'DIA DO\nALUGUEL', { ...estilo(40, '#ffe066'), fontStyle: 'bold', align: 'center', lineSpacing: 6 }).setOrigin(0.5).setDepth(PROF.texto);
-    titulo.setStroke('#ff3d8b', 4);
+    this.add.text(LARGURA / 2 + 3, 70, t('menu.titulo'), { ...estilo(TEXTO.grande, '#3a1450'), fontStyle: 'bold', align: 'center', lineSpacing: 8 }).setOrigin(0.5).setDepth(PROF.texto);
+    const titulo = this.add.text(LARGURA / 2, 67, t('menu.titulo'), { ...estilo(TEXTO.grande, '#ffe066'), fontStyle: 'bold', align: 'center', lineSpacing: 8 }).setOrigin(0.5).setDepth(PROF.texto);
+    titulo.setStroke('#ff3d8b', 5);
 
-    this.add.text(LARGURA / 2, 104, 'COBRE O ALUGUEL DOS 6 INQUILINOS', estilo(10, '#ffd1e3')).setOrigin(0.5).setDepth(PROF.texto);
-    this.add.text(LARGURA / 2, 118, 'A ÚLTIMA É A CANDY... BOA SORTE.', estilo(10, '#ffd1e3')).setOrigin(0.5).setDepth(PROF.texto);
+    this.add.text(LARGURA / 2, 146, t('menu.sub1'), estilo(TEXTO.pequeno, '#ffd1e3')).setOrigin(0.5).setDepth(PROF.texto);
 
     const toque = this.sys.game.device.input.touch;
     const chamada = this.add
-      .text(LARGURA / 2, 156, toque ? 'TOQUE PARA COMEÇAR' : 'APERTE ENTER PARA COMEÇAR', estilo(10, '#ffffff'))
+      .text(LARGURA / 2, 208, toque ? t('menu.comecarToque') : t('menu.comecarTeclado'), estilo(TEXTO.pequeno, '#ffffff'))
       .setOrigin(0.5)
       .setDepth(PROF.texto);
     this.tweens.add({ targets: chamada, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
-    if (!toque) {
-      this.add
-        .text(LARGURA / 2, 180, '← → ANDAR   ESPAÇO PULAR   J ATIRAR', estilo(10, '#40e0d0'))
-        .setOrigin(0.5)
-        .setDepth(PROF.texto);
-    }
+    if (!toque) this.criarControles(236);
 
     const comecar = () => {
       if (this.comecou) return;
@@ -54,9 +51,74 @@ export default class MenuScene extends Phaser.Scene {
       this.cameras.main.fadeOut(250, 43, 22, 84);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Level', { fase: 0 }));
     };
-    this.input.keyboard.once('keydown-ENTER', comecar);
-    this.input.keyboard.once('keydown-SPACE', comecar);
+    // qualquer tecla, clique ou toque começa o jogo
+    this.input.keyboard.once('keydown', comecar);
     this.input.once('pointerdown', comecar);
+  }
+
+  // Controles do computador desenhados como teclas: cada grupo tem as teclas em cima e a ação embaixo.
+  // Um "teclado fantasma" aperta um grupo de cada vez, e apertar a tecla de verdade afunda o desenho.
+  criarControles(y) {
+    const grupos = [
+      { chave: 'menu.andar', pecas: ['A', 'D', '/', '←', '→'], demo: [['A', 'D']] },
+      { chave: 'menu.pular', pecas: ['W', '/', '↑'], demo: [['W']] },
+      { chave: 'menu.atirar', pecas: ['MOUSE', '/', 'C'], demo: [['MOUSE'], ['MOUSE']] },
+      { chave: 'menu.pausar', pecas: ['ESC'], demo: [['ESC']] },
+    ];
+    const ESPACO_PECA = 3;
+    const ESPACO_GRUPO = 40;
+    const estiloBarra = { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffd1e3' };
+    this.pecas = {};
+
+    // monta cada grupo na origem para medir a largura e depois centraliza tudo
+    for (const g of grupos) {
+      g.container = this.add.container(0, y).setDepth(PROF.texto);
+      let x = 0;
+      for (const p of g.pecas) {
+        let obj;
+        if (p === '/') {
+          obj = this.add.text(0, 2, '/', estiloBarra).setOrigin(0.5, 0);
+          obj.largura = obj.width;
+        } else {
+          obj = p === 'MOUSE' ? criarMouse(this, 0, 0) : criarTecla(this, 0, 0, p);
+          this.pecas[p] = obj;
+        }
+        obj.x = x + obj.largura / 2;
+        x += obj.largura + ESPACO_PECA;
+        g.container.add(obj);
+      }
+      g.largura = x - ESPACO_PECA;
+      g.rotulo = this.add
+        .text(g.largura / 2, 24, t(g.chave), { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#40e0d0', stroke: '#2b1654', strokeThickness: 3 })
+        .setOrigin(0.5, 0);
+      g.container.add(g.rotulo);
+    }
+    const total = grupos.reduce((s, g) => s + g.largura, 0) + ESPACO_GRUPO * (grupos.length - 1);
+    let x = LARGURA / 2 - total / 2;
+    for (const g of grupos) {
+      g.container.x = x;
+      x += g.largura + ESPACO_GRUPO;
+    }
+
+    // demonstração: um grupo por vez, com o nome da ação aceso
+    const passos = grupos.flatMap((g) => g.demo.map((teclas) => ({ g, teclas })));
+    let i = 0;
+    this.time.addEvent({
+      delay: 650,
+      loop: true,
+      callback: () => {
+        const { g, teclas } = passos[i % passos.length];
+        i += 1;
+        teclas.forEach((p, k) => this.time.delayedCall(k * 220, () => this.pecas[p].pressionar(160)));
+        grupos.forEach((o) => o.rotulo.setColor(o === g ? '#ffe066' : '#40e0d0'));
+      },
+    });
+
+    // apertar a tecla de verdade afunda a tecla desenhada
+    const mapa = { A: 'A', D: 'D', LEFT: '←', RIGHT: '→', W: 'W', UP: '↑', C: 'C', ESC: 'ESC' };
+    for (const [codigo, peca] of Object.entries(mapa)) {
+      this.input.keyboard.on(`keydown-${codigo}`, () => this.pecas[peca].pressionar(160));
+    }
   }
 
   update(_, delta) {

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import Boss from '../Boss.js';
 import { GRAVIDADE, PROF } from '../../config/constants.js';
 import { fumaca } from '../efeitos.js';
+import { tr } from '../../i18n/idioma.js';
 
 // Chefe 1 — Seu Durval, apto 101. Deve 3 meses e jura que "já pagou".
 // Ataques:
@@ -10,11 +11,18 @@ import { fumaca } from '../efeitos.js';
 //   barrigada  — (só na fase 2) pula para o outro lado da arena e solta ondas de choque
 const QUADRO = { parado: 0, preparo: 2, arremesso: 3, agachado: 4, pulo: 5 };
 
+const FALAS = {
+  ola: { pt: 'ALUGUEL? QUE ALUGUEL?!\nEU JÁ PAGUEI!', en: 'RENT? WHAT RENT?!\nI ALREADY PAID!' },
+  barrigada: { pt: 'SEGURA ESSA!', en: 'CATCH THIS!' },
+  bravo: { pt: 'AGORA EU\nFIQUEI BRAVO!', en: "NOW I'M\nREALLY MAD!" },
+};
+
 export default class Durval extends Boss {
   constructor(scene, x, y) {
-    super(scene, x, y, 'durval', { nome: 'SEU DURVAL', vida: 80 });
+    super(scene, x, y, 'durval', { nome: { pt: 'SEU DURVAL', en: 'MR. DURVAL' }, vida: 80 });
     this.body.setSize(28, 51).setOffset(14, 8);
     this.pulando = false;
+    this.quadroQueda = QUADRO.pulo;
     this.historico = [];
     this.sequenciaFase1 = ['chinelada', 'coco', 'chinelada', 'chinelada', 'coco'];
     this.indice = 0;
@@ -23,7 +31,7 @@ export default class Durval extends Boss {
   comecar() {
     super.comecar();
     this.play('durval-parado');
-    this.falar('ALUGUEL? QUE ALUGUEL?!\nEU JÁ PAGUEI!', 1900);
+    this.falar(tr(FALAS.ola), 1900);
     this.agendar(2100, () => this.proximoAtaque());
   }
 
@@ -117,7 +125,7 @@ export default class Durval extends Boss {
     this.olharParaJogador();
     this.anims.stop();
     this.setFrame(QUADRO.agachado);
-    this.falar('SEGURA ESSA!', 900);
+    this.falar(tr(FALAS.barrigada), 900);
     this.agendar(600, () => {
       const cena = this.scene;
       const meio = (cena.arenaX0 + cena.arenaX1) / 2;
@@ -156,7 +164,7 @@ export default class Durval extends Boss {
   entrarFase2() {
     this.tintBase = 0xffb0b0;
     this.setTint(this.tintBase);
-    this.falar('AGORA EU\nFIQUEI BRAVO!', 1500);
+    this.falar(tr(FALAS.bravo), 1500);
   }
 
   atualizar() {

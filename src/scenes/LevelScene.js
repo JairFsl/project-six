@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ALTURA, LARGURA, TILE, JOGADOR, PROF, FONTE } from '../config/constants.js';
+import { ALTURA, LARGURA, TILE, JOGADOR, PROF, FONTE, TEXTO, VALOR_NOTA } from '../config/constants.js';
 import { FASES } from '../config/levels.js';
 import Controls from '../input/Controls.js';
 import Cenario from '../objects/Cenario.js';
@@ -7,9 +7,9 @@ import Player from '../objects/Player.js';
 import Flamingo from '../objects/Flamingo.js';
 import Durval from '../objects/bosses/Durval.js';
 import { fumaca, textoFlutuante, piscarBranco } from '../objects/efeitos.js';
+import { t, tr, formatarDinheiro } from '../i18n/idioma.js';
 
 const CHEFES = { durval: Durval };
-const VALOR_NOTA = 50;
 
 export default class LevelScene extends Phaser.Scene {
   constructor() {
@@ -18,14 +18,13 @@ export default class LevelScene extends Phaser.Scene {
 
   init(dados) {
     this.indiceFase = dados.fase ?? 0;
-    this.comecarNaArena = !!dados.naArena;
     this.dados = FASES[this.indiceFase];
     this.mapa = this.dados.mapa;
     this.linhas = this.mapa.length;
     this.colunas = this.mapa[0].length;
     this.arenaAtiva = false;
     this.acabou = false;
-    this.dinheiro = dados.naArena ? (this.registry.get('dinheiroAntesDaArena') ?? 0) : 0;
+    this.dinheiro = 0;
     this.inicioTempo = 0;
     this.chefe = null;
     this.chefeAterrissou = false;
@@ -50,17 +49,15 @@ export default class LevelScene extends Phaser.Scene {
     this.montarMapa();
 
     // jogador
-    const inicio = this.comecarNaArena
-      ? { x: this.arenaX0 + 48, y: this.chaoY }
-      : this.inicioJogador;
+    const inicio = this.inicioJogador;
     this.jogador = new Player(this, inicio.x, inicio.y);
     this.ultimoLugarSeguro = { x: inicio.x, y: inicio.y };
 
     // câmera
     const cam = this.cameras.main;
     cam.setBounds(0, 0, larguraMundo, ALTURA);
-    cam.startFollow(this.jogador, true, 0.15, 0.15, 0, 20);
-    cam.setDeadzone(40, 60);
+    cam.startFollow(this.jogador, true, 0.15, 0.15, 0, 27);
+    cam.setDeadzone(54, 80);
     cam.fadeIn(300, 43, 22, 84);
 
     this.criarColisoes();
@@ -70,15 +67,33 @@ export default class LevelScene extends Phaser.Scene {
     this.game.events.emit('hud:vida', this.jogador.vida);
     this.game.events.emit('hud:dinheiro', this.dinheiro);
 
-    if (this.comecarNaArena) {
-      this.ativarArena(true);
-    } else {
-      this.time.delayedCall(350, () =>
-        this.game.events.emit('hud:aviso', `${this.dados.nome}\n${this.dados.titulo}`, 1800));
-    }
+    this.time.delayedCall(350, () =>
+      this.game.events.emit('hud:aviso', `${tr(this.dados.nome)}\n${tr(this.dados.titulo)}`, 1800));
     this.inicioTempo = this.time.now;
 
-    this.events.once('shutdown', () => this.scene.stop('UI'));
+    // pause: teclas ESC/P ou o botão no topo da HUD (evento `jogo:pausar`)
+    this.input.keyboard.on('keydown-ESC', () => this.pausar());
+    this.input.keyboard.on('keydown-P', () => this.pausar());
+    this.game.events.on('jogo:pausar', this.pausar, this);
+    this.game.events.on('idioma:mudou', this.atualizarTextos, this);
+
+    this.events.once('shutdown', () => {
+      this.game.events.off('jogo:pausar', this.pausar, this);
+      this.game.events.off('idioma:mudou', this.atualizarTextos, this);
+      this.scene.stop('UI');
+    });
+  }
+
+  // --------------------------------------------------------------- pause
+  pausar() {
+    if (this.acabou || this.jogador.morto || !this.scene.isActive()) return;
+    this.scene.pause();
+    this.scene.launch('Pause', { fase: this.indiceFase });
+  }
+
+  // textos fixos no mundo que mudam com o idioma
+  atualizarTextos() {
+    this.textoPlacaArena?.setText(tr(this.dados.placaArena));
   }
 
   // --------------------------------------------------------------- mapa
@@ -148,15 +163,16 @@ export default class LevelScene extends Phaser.Scene {
     // o chão "principal" é a linha mais baixa com topo de calçadão
     this.chaoY = this.linhaDoChao() * TILE;
     this.desenharAgua();
+    this.criarSuportesDosToldos();
     this.arenaX1 = this.colunas * TILE;
 
     // placa na entrada da arena
     if (this.dados.placaArena) {
       const px = this.arenaX0 - 24;
       this.add.rectangle(px, this.chaoY - 36, 2, 36, 0x3a1450).setOrigin(0.5, 0).setDepth(PROF.tiles);
-      this.add
-        .text(px, this.chaoY - 40, this.dados.placaArena, {
-          fontFamily: FONTE, fontSize: '10px', color: '#ffe066', backgroundColor: '#3a1450', padding: { x: 4, y: 4 },
+      this.textoPlacaArena = this.add
+        .text(px, this.chaoY - 40, tr(this.dados.placaArena), {
+          fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffe066', backgroundColor: '#3a1450', padding: { x: 4, y: 4 },
         })
         .setOrigin(0.5, 1)
         .setDepth(PROF.tiles);
@@ -174,6 +190,62 @@ export default class LevelScene extends Phaser.Scene {
       const onda = this.add.rectangle(x, y, TILE, 2, 0x7ff0e6).setOrigin(0).setDepth(PROF.tiles);
       this.tweens.add({ targets: onda, y: y + 2, duration: 700 + (col % 3) * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
+  }
+
+  // Onde o jogador reaparece depois de cair num buraco: perto do último lugar em que pisou, mas com
+  // chão firme dos dois lados (longe da beirada) e um pouco acima, para cair de volta no chão.
+  pontoDeRetorno(direcaoDaQueda) {
+    const { x, y } = this.ultimoLugarSeguro;
+    const lin = Math.round(y / TILE);                  // linha do chão (ou toldo) em que ele pisava
+    const margem = JOGADOR.retornoMargem;
+    const firme = (px) => {
+      for (let cx = px - margem; cx <= px + margem; cx += TILE / 2) {
+        if (!this.ehChao(Math.floor(cx / TILE), lin)) return false;
+      }
+      return true;
+    };
+    // procura primeiro para trás (longe do buraco) e depois para a frente
+    for (let d = 0; d <= TILE * 12; d += 4) {
+      for (const lado of [-direcaoDaQueda, direcaoDaQueda]) {
+        const px = x + d * lado;
+        if (firme(px)) return { x: px, y: lin * TILE - JOGADOR.retornoAltura };
+      }
+    }
+    return { x: this.inicioJogador.x, y: this.inicioJogador.y - JOGADOR.retornoAltura };
+  }
+
+  // Postes de ferro embaixo das duas pontas de cada toldo, até o chão. Só visuais: sem corpo de física.
+  criarSuportesDosToldos() {
+    for (let lin = 0; lin < this.linhas; lin++) {
+      let col = 0;
+      while (col < this.colunas) {
+        if (this.celula(col, lin) !== '=') {
+          col += 1;
+          continue;
+        }
+        const inicio = col;
+        while (this.celula(col, lin) === '=') col += 1;
+        for (const c of new Set([inicio, col - 1])) this.criarSuporte(c, lin);
+      }
+    }
+  }
+
+  // quadros da folha suporte_toldo: 0 topo (mão-francesa), 1 poste, 2 base no chão
+  criarSuporte(col, lin) {
+    const x = col * TILE;
+    const topo = lin * TILE + 9; // logo abaixo da franja do toldo
+    let chaoY = ALTURA + TILE;  // sem chão embaixo: o poste desce até sumir na água
+    for (let l = lin + 1; l < this.linhas; l++) {
+      if (this.ehChao(col, l)) {
+        chaoY = l * TILE;
+        break;
+      }
+    }
+    const peca = (y, quadro) => this.add.image(x, y, 'suporte_toldo', quadro).setOrigin(0).setDepth(PROF.suportes);
+    peca(topo, 0);
+    for (let y = topo + TILE; y < chaoY - TILE * 2; y += TILE) peca(y, 1);
+    peca(chaoY - TILE * 2, 1);
+    peca(chaoY - TILE, 2);
   }
 
   linhaDoChao() {
@@ -207,13 +279,13 @@ export default class LevelScene extends Phaser.Scene {
       n.destroy();
       this.dinheiro += VALOR_NOTA;
       this.game.events.emit('hud:dinheiro', this.dinheiro);
-      textoFlutuante(this, n.x, n.y - 6, `+R$${VALOR_NOTA}`);
+      textoFlutuante(this, n.x, n.y - 6, `+${formatarDinheiro(VALOR_NOTA)}`);
     });
     this.physics.add.overlap(j, this.coracoes, (_, h) => {
       h.destroy();
       j.curar();
       this.game.events.emit('hud:vida', j.vida);
-      textoFlutuante(this, h.x, h.y - 6, '+1 VIDA', '#ff7ab0');
+      textoFlutuante(this, h.x, h.y - 6, t('fase.vida'), '#ff7ab0');
     });
     this.physics.add.overlap(j, this.inimigos, (_, inim) => this.machucar(inim.x));
     this.physics.add.overlap(j, this.projeteis, (_, p) => {
@@ -285,9 +357,8 @@ export default class LevelScene extends Phaser.Scene {
   }
 
   // --------------------------------------------------------------- arena do chefe
-  ativarArena(imediato = false) {
+  ativarArena() {
     this.arenaAtiva = true;
-    this.registry.set('dinheiroAntesDaArena', this.dinheiro);
     const cam = this.cameras.main;
     cam.stopFollow();
     const travar = () => cam.setBounds(this.arenaX0, 0, this.arenaX1 - this.arenaX0, ALTURA);
@@ -297,15 +368,10 @@ export default class LevelScene extends Phaser.Scene {
     this.physics.add.existing(parede, true);
     this.physics.add.collider(this.jogador, parede);
 
-    if (imediato) {
-      travar();
-      cam.scrollX = this.arenaX0;
-    } else {
-      cam.pan(this.arenaX0 + LARGURA / 2, ALTURA / 2, 600, 'Sine.easeInOut', false, (_, p) => p === 1 && travar());
-    }
+    cam.pan(this.arenaX0 + LARGURA / 2, ALTURA / 2, 600, 'Sine.easeInOut', false, (_, p) => p === 1 && travar());
 
     // o chefe cai do céu
-    this.time.delayedCall(imediato ? 300 : 700, () => {
+    this.time.delayedCall(700, () => {
       const Classe = CHEFES[this.dados.chefe];
       this.chefe = new Classe(this, this.chefeX, -10);
       this.chefe.setFlipX(false);
@@ -330,9 +396,10 @@ export default class LevelScene extends Phaser.Scene {
     });
   }
 
+  // O chefe derrotado reclama, joga o saco do aluguel e cai do mapa (ver Boss.cairDoMapa).
   chefeDerrotado(chefe) {
     this.projeteis.clear(true, true);
-    chefe.falar('TÁ BOM, TÁ BOM!\nTOMA ESSE ALUGUEL!', 2000);
+    chefe.falar(t('chefe.derrotado'), 1600);
     this.time.delayedCall(1100, () => {
       const saco = this.physics.add.sprite(chefe.x, chefe.y - 40, 'saco').setDepth(PROF.itens);
       saco.setVelocity(-90 * (chefe.x > this.jogador.x ? 1 : -1), -260);
@@ -343,7 +410,7 @@ export default class LevelScene extends Phaser.Scene {
         saco.destroy();
         this.vencer();
       });
-      this.tweens.add({ targets: chefe, alpha: 0, delay: 700, duration: 600 });
+      this.time.delayedCall(500, () => chefe.cairDoMapa());
     });
   }
 
@@ -353,7 +420,7 @@ export default class LevelScene extends Phaser.Scene {
     this.jogador.congelado = true;
     this.jogador.invencivelAte = Infinity;
     this.jogador.setAlpha(1);
-    this.game.events.emit('hud:aviso', 'ALUGUEL\nRECEBIDO!', 1600);
+    this.game.events.emit('hud:aviso', t('fase.aluguelRecebido'), 1600);
     this.time.delayedCall(1800, () => {
       this.scene.pause();
       this.scene.launch('Result', {
@@ -373,7 +440,7 @@ export default class LevelScene extends Phaser.Scene {
     this.chefe?.pararTudo();
     this.time.delayedCall(1300, () => {
       this.scene.pause();
-      this.scene.launch('Result', { venceu: false, fase: this.indiceFase, naArena: this.arenaAtiva });
+      this.scene.launch('Result', { venceu: false, fase: this.indiceFase });
     });
   }
 
@@ -410,8 +477,10 @@ export default class LevelScene extends Phaser.Scene {
         this.perder();
         return;
       }
-      j.body.reset(this.ultimoLugarSeguro.x - 12 * j.direcao, this.ultimoLugarSeguro.y - 1);
+      const volta = this.pontoDeRetorno(j.direcao);
+      j.body.reset(volta.x, volta.y);
       j.invencivelAte = time + JOGADOR.invencivel;
+      j.travadoAte = time + JOGADOR.retornoTravado;
     }
 
     // entrou na arena

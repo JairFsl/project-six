@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PROF } from '../config/constants.js';
+import { PROF, FONTE, TEXTO } from '../config/constants.js';
 
 // Pisca o sprite de branco por um instante (feedback de acerto).
 export function piscarBranco(scene, sprite, ms = 60, depois = null) {
@@ -32,7 +32,7 @@ export function fumaca(scene, x, y, qtd = 6, escala = 1) {
 // Texto que sobe e some (ex.: "+R$ 50").
 export function textoFlutuante(scene, x, y, texto, cor = '#8be38b') {
   const t = scene.add
-    .text(x, y, texto, { fontFamily: '"Pixelify Sans"', fontSize: '10px', color: cor, stroke: '#2b1654', strokeThickness: 3 })
+    .text(x, y, texto, { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: cor, stroke: '#2b1654', strokeThickness: 3 })
     .setOrigin(0.5)
     .setDepth(PROF.texto);
   scene.tweens.add({ targets: t, y: y - 18, alpha: 0, duration: 700, onComplete: () => t.destroy() });

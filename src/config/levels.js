@@ -1,4 +1,6 @@
-// Dados das fases. Cada mapa é um array de strings (17 linhas x N colunas, tile de 16px).
+// Dados das fases. Cada mapa é um array de strings (23 linhas x N colunas, tile de 16px).
+// O calçadão ocupa as linhas 20 a 22 (topo do chão em y = 320; a última linha aparece pela metade).
+// A arena do chefe (da coluna A até o fim do mapa) deve ter 40 colunas: uma tela de 640px.
 // Legenda:
 //   #  chão              =  plataforma (toldo, atravessável por baixo)
 //   $  dinheiro          H  coração (recupera 1 vida)
@@ -8,31 +10,38 @@
 
 export const FASES = [
   {
-    nome: 'FASE 1',
-    titulo: 'O CALOTEIRO DO 101',
+    // textos exibidos na tela: { pt, en } (lidos com tr() de src/i18n/idioma.js)
+    nome: { pt: 'FASE 1', en: 'LEVEL 1' },
+    titulo: { pt: 'O CALOTEIRO DO 101', en: 'THE DEADBEAT IN 101' },
     chefe: 'durval',
-    nomeChefe: 'SEU DURVAL',
-    descricaoChefe: 'DEVE 3 MESES DE ALUGUEL',
-    placaArena: 'APTO 101',
+    nomeChefe: { pt: 'SEU DURVAL', en: 'MR. DURVAL' },
+    descricaoChefe: { pt: 'DEVE 3 MESES DE ALUGUEL', en: 'OWES 3 MONTHS OF RENT' },
+    placaArena: { pt: 'APTO 101', en: 'APT 101' },
     aluguel: 1200,
     mapa: [
-      '                                                                                                              A                             ',
-      '                                                                                                                                            ',
-      '                                                                                                                                            ',
-      '                                                                                                                                            ',
-      '                                                                                                                                            ',
-      '                                                                                                                                            ',
-      '                                                                                                                                            ',
-      '                                                                                                                                            ',
-      '                                                        $$H$$                                                                               ',
-      '                                                        =====                                                                               ',
-      '                             $$$$                                                    $$$$$                                                  ',
-      '                      $     ======        $$       $ $                  $$           =====          $              ====            ====     ',
-      '                     $ $                 $  $     =====                $  $                        $ $                                      ',
-      '  P     $$$$$                       F                           F $$$$          F           F $$$       $$$                           B     ',
-      '                                                                                                                                            ',
-      '#####################   #################    ##########################    ########################   ######################################',
-      '#####################   #################    ##########################    ########################   ######################################'
+      '                                                                                                                                                   A                                       ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                                                                                                                                           ',
+      '                                                                            $$H$$                                                                                                          ',
+      '                                                                           ======                                                                                                          ',
+      '                                       $$$$                                                                       $$$$$                                                                    ',
+      '                             $       ========           $$          $ $                         $$               =======             $                    =====                =====       ',
+      '                            $ $                        $  $        ======                      $  $                                 $ $                                                    ',
+      '   P       $$$$$                                F                                    F  $$$$               F               F $$$           $$$                                       B     ',
+      '                                                                                                                                                                                           ',
+      '############################    #######################     ###################################     ################################    ###################################################',
+      '############################    #######################     ###################################     ################################    ###################################################',
+      '############################    #######################     ###################################     ################################    ###################################################'
     ],
   },
 ];

@@ -11,7 +11,9 @@ npm run arte     # regenera os PNGs (precisa de Python 3 + Pillow: pip install p
 ```
 
 ## Controles
-- Teclado: ← → (ou A D) andar, Espaço/↑/W pular, J/X/K atirar (segure para tiro contínuo).
-- Celular: botões na tela (◀ ▶ TIRO PULO), com multitoque.
+- Computador: A D (ou ← →) andar, W (ou ↑) pular, botão esquerdo do mouse (ou C) atirar
+  (segure para tiro contínuo), ESC pausa.
+- Celular: botões na tela (◀ ▶ TIRO PULO), com multitoque; botão de pause no topo.
+- No pause: reiniciar a fase e trocar o idioma (português / inglês).
 
 Veja `CLAUDE.md` (regras do projeto) e `PROXIMOS_PASSOS.md` (o que pedir ao Claude Code em seguida).

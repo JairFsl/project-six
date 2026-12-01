@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { FONTE, PROF } from '../config/constants.js';
+import { FONTE, TEXTO, PROF, ALTURA } from '../config/constants.js';
 import { piscarBranco, fumaca } from './efeitos.js';
 
 // Base de todos os chefes. Cada chefe herda daqui e implementa:
 //   - proximoAtaque(): escolhe e executa um ataque, e no fim agenda o próximo
 //   - entrarFase2() (opcional): o que muda quando a vida cai pela metade
+//   - quadroQueda (opcional): quadro da folha usado quando ele cai do mapa ao ser derrotado
 export default class Boss extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, textura, { nome, vida }) {
     super(scene, x, y, textura, 0);
@@ -21,6 +22,8 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     this.timers = [];
     this.tintBase = null;
     this.balao = null;
+    this.quadroQueda = null;
+    this.caindo = false;
   }
 
   get jogador() {
@@ -74,7 +77,7 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     const t = this.scene.add
       .text(this.x, this.y - this.displayHeight - 10, texto, {
         fontFamily: FONTE,
-        fontSize: '10px',
+        fontSize: `${TEXTO.pequeno}px`,
         color: '#3a1450',
         backgroundColor: '#ffffff',
         padding: { x: 4, y: 4 },
@@ -109,8 +112,21 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     this.scene.chefeDerrotado(this);
   }
 
+  // Derrotado: dá um pulinho de susto e cai atravessando o chão até sumir embaixo da tela.
+  cairDoMapa() {
+    if (!this.active) return;
+    this.caindo = true;
+    this.anims.stop();
+    if (this.quadroQueda !== null) this.setFrame(this.quadroQueda);
+    this.body.checkCollision.none = true;
+    this.setCollideWorldBounds(false);
+    this.setVelocity(this.direcaoJogador * -40, -260);
+    this.scene.tweens.add({ targets: this, angle: this.direcaoJogador * -25, duration: 700 });
+  }
+
   // chamado a cada quadro pela fase
   atualizar() {
     if (this.balao) this.balao.y = this.y - this.displayHeight - 10;
+    if (this.caindo && this.y - this.displayHeight > ALTURA + 20) this.destroy();
   }
 }

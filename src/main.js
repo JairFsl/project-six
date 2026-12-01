@@ -8,6 +8,7 @@ import MenuScene from './scenes/MenuScene.js';
 import LevelScene from './scenes/LevelScene.js';
 import UIScene from './scenes/UIScene.js';
 import ResultScene from './scenes/ResultScene.js';
+import PauseScene from './scenes/PauseScene.js';
 
 const config = {
   type: Phaser.AUTO,
@@ -26,7 +27,7 @@ const config = {
     default: 'arcade',
     arcade: { gravity: { y: GRAVIDADE }, debug: false },
   },
-  scene: [BootScene, MenuScene, LevelScene, UIScene, ResultScene],
+  scene: [BootScene, MenuScene, LevelScene, UIScene, PauseScene, ResultScene],
 };
 
 // espera a fonte pixelada carregar antes de criar textos
