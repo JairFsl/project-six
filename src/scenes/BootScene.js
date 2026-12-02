@@ -1,9 +1,65 @@
 import Phaser from 'phaser';
-import { LARGURA, ALTURA, FONTE, TEXTO, SPRITE_JOGADOR, SPRITE_FLAMINGO } from '../config/constants.js';
+import { LARGURA, ALTURA, FONTE, TEXTO, SPRITE_JOGADOR, SPRITE_FLAMINGO, SPRITE_PATINETE, SPRITE_JACARE, CARROS } from '../config/constants.js';
 import { t, aplicarNoHtml } from '../i18n/idioma.js';
 import { criarBotoesToque } from '../input/BotoesToque.js';
 
-// Carrega todas as imagens e cria as animações usadas no jogo.
+const IMAGENS = [
+  'ceu', 'sol', 'predios', 'coqueiros_longe', 'coqueiros_perto', 'toldo', 'bala', 'clarao', 'chinelo', 'coco',
+  'onda', 'saco', 'fumaca', 'martelo', 'beijo', 'celular', 'porao', 'lampada', 'estrela', 'bola_praia',
+];
+
+// Folhas de quadros: [chave (= nome do PNG), largura do quadro, altura do quadro].
+const FOLHAS = [
+  ['protagonista', SPRITE_JOGADOR.largura, SPRITE_JOGADOR.altura],
+  ['durval', 56, 60],
+  ['neide', 72, 92],
+  ['candy', 64, 88],
+  ['presidiaria', 48, 56],
+  ['amarrado', 40, 48],
+  ['bobe', 10, 10],
+  ['gato', 34, 24],
+  ['gaivota', 32, 24],
+  ['flamingo', SPRITE_FLAMINGO.largura, SPRITE_FLAMINGO.altura],
+  ['tiles', 16, 16],
+  ['tiles_areia', 16, 16],
+  ['tiles_asfalto', 16, 16],
+  ['guarda_sol', 16, 16],
+  ['haste_guarda_sol', 16, 16],
+  ['suporte_toldo', 16, 16],
+  ['carro_seda', CARROS.C.largura, 40],
+  ['carro_compacto', CARROS.c.largura, 40],
+  ['patinete', SPRITE_PATINETE.largura, SPRITE_PATINETE.altura],
+  ['jacare', SPRITE_JACARE.largura, SPRITE_JACARE.altura],
+  ['dinheiro', 12, 8],
+  ['coracao', 10, 9],
+];
+
+// Lista de quadros de `ini` até `fim` (inclusive).
+const intervalo = (ini, fim) => Array.from({ length: fim - ini + 1 }, (_, i) => ini + i);
+
+// Animações em loop: [chave, folha, quadros, quadros por segundo].
+const QJ = SPRITE_JOGADOR.quadros;
+const ANIMACOES = [
+  ['p-parado', 'protagonista', intervalo(...QJ.parado), 4],
+  ['p-corre', 'protagonista', intervalo(...QJ.correndo), 14],
+  ['durval-parado', 'durval', [0, 1], 3],
+  ['neide-parado', 'neide', [0, 1], 3],
+  ['candy-parado', 'candy', [0, 1], 3],
+  ['presidiaria-corre', 'presidiaria', [0, 1], 10],
+  ['amarrado-debate', 'amarrado', [0, 1], 4],
+  ['gato-corre', 'gato', intervalo(0, 3), 14],
+  ['gaivota-voa', 'gaivota', intervalo(0, 3), 10],
+  ['flamingo-anda', 'flamingo', intervalo(0, SPRITE_FLAMINGO.quadros - 1), 6],
+  ['patinete-0', 'patinete', [0, 1], 6],
+  ['patinete-1', 'patinete', [2, 3], 6],
+  ['jacare-rasteja', 'jacare', [0, 1], 12],
+  ['dinheiro-gira', 'dinheiro', intervalo(0, 3), 8],
+];
+
+// Animações de um quadro só do protagonista: [chave, quadro].
+const POSES_JOGADOR = [['p-pulo-sobe', QJ.puloSobe], ['p-pulo-cai', QJ.puloCai], ['p-dano', QJ.dano]];
+
+// Carrega todas as imagens (com barra de progresso), cria as animações e os botões de toque.
 export default class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -16,45 +72,19 @@ export default class BootScene extends Phaser.Scene {
     this.load.on('progress', (p) => (barra.width = 266 * p));
 
     this.load.setPath('assets/sprites/');
-    for (const nome of ['ceu', 'sol', 'predios', 'coqueiros_longe', 'coqueiros_perto', 'toldo', 'bala', 'clarao',
-      'chinelo', 'coco', 'onda', 'saco', 'fumaca']) {
-      this.load.image(nome, `${nome}.png`);
-    }
-    this.load.spritesheet('protagonista', 'protagonista.png', { frameWidth: SPRITE_JOGADOR.largura, frameHeight: SPRITE_JOGADOR.altura });
-    this.load.spritesheet('durval', 'durval.png', { frameWidth: 56, frameHeight: 60 });
-    this.load.spritesheet('neide', 'neide.png', { frameWidth: 72, frameHeight: 92 });
-    this.load.image('martelo', 'martelo.png');
-    this.load.spritesheet('bobe', 'bobe.png', { frameWidth: 10, frameHeight: 10 });
-    this.load.spritesheet('gato', 'gato.png', { frameWidth: 34, frameHeight: 24 });
-    this.load.spritesheet('gaivota', 'gaivota.png', { frameWidth: 32, frameHeight: 24 });
-    this.load.image('bola_praia', 'bola_praia.png');
-    this.load.spritesheet('flamingo', 'flamingo.png', { frameWidth: SPRITE_FLAMINGO.largura, frameHeight: SPRITE_FLAMINGO.altura });
-    this.load.spritesheet('tiles', 'tiles.png', { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet('tiles_areia', 'tiles_areia.png', { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet('guarda_sol', 'guarda_sol.png', { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet('haste_guarda_sol', 'haste_guarda_sol.png', { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet('suporte_toldo', 'suporte_toldo.png', { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet('dinheiro', 'dinheiro.png', { frameWidth: 12, frameHeight: 8 });
-    this.load.spritesheet('coracao', 'coracao.png', { frameWidth: 10, frameHeight: 9 });
+    for (const nome of IMAGENS) this.load.image(nome, `${nome}.png`);
+    for (const [nome, frameWidth, frameHeight] of FOLHAS) this.load.spritesheet(nome, `${nome}.png`, { frameWidth, frameHeight });
   }
 
   create() {
     aplicarNoHtml();
-    // botões de toque da página (aparecem só durante a fase, em aparelhos de toque)
     this.registry.set('botoesToque', criarBotoesToque(this.game));
+
     const a = this.anims;
-    const q = SPRITE_JOGADOR.quadros;
-    a.create({ key: 'p-parado', frames: a.generateFrameNumbers('protagonista', { start: q.parado[0], end: q.parado[1] }), frameRate: 4, repeat: -1 });
-    a.create({ key: 'p-corre', frames: a.generateFrameNumbers('protagonista', { start: q.correndo[0], end: q.correndo[1] }), frameRate: 14, repeat: -1 });
-    a.create({ key: 'p-pulo-sobe', frames: [{ key: 'protagonista', frame: q.puloSobe }] });
-    a.create({ key: 'p-pulo-cai', frames: [{ key: 'protagonista', frame: q.puloCai }] });
-    a.create({ key: 'p-dano', frames: [{ key: 'protagonista', frame: q.dano }] });
-    a.create({ key: 'durval-parado', frames: a.generateFrameNumbers('durval', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
-    a.create({ key: 'neide-parado', frames: a.generateFrameNumbers('neide', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
-    a.create({ key: 'gato-corre', frames: a.generateFrameNumbers('gato', { start: 0, end: 3 }), frameRate: 14, repeat: -1 });
-    a.create({ key: 'gaivota-voa', frames: a.generateFrameNumbers('gaivota', { start: 0, end: 3 }), frameRate: 10, repeat: -1 });
-    a.create({ key: 'flamingo-anda', frames: a.generateFrameNumbers('flamingo', { start: 0, end: SPRITE_FLAMINGO.quadros - 1 }), frameRate: 6, repeat: -1 });
-    a.create({ key: 'dinheiro-gira', frames: a.generateFrameNumbers('dinheiro', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
+    for (const [key, folha, frames, frameRate] of ANIMACOES) {
+      a.create({ key, frames: a.generateFrameNumbers(folha, { frames }), frameRate, repeat: -1 });
+    }
+    for (const [key, frame] of POSES_JOGADOR) a.create({ key, frames: [{ key: 'protagonista', frame }] });
 
     this.scene.start('Menu');
   }

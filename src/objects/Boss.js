@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
-import { FONTE, TEXTO, PROF, ALTURA } from '../config/constants.js';
+import { FONTE, TEXTO, PROF, ALTURA, GRAVIDADE, CHEFE } from '../config/constants.js';
 import { piscarBranco, fumaca } from './efeitos.js';
 
-// Base de todos os chefes. Cada chefe herda daqui e implementa:
-//   - proximoAtaque(): escolhe e executa um ataque, e no fim agenda o próximo
-//   - entrarFase2() (opcional): o que muda quando a vida cai pela metade
-//   - quadroQueda (opcional): quadro da folha usado quando ele cai do mapa ao ser derrotado
+// Base de todos os chefes (desenhados virados para a ESQUERDA; vida e pausas em CHEFE[textura]). Cada chefe define os ataques
+// (um método por ataque), `sequenciaFase1`, `ataquesFase2`, `ataqueEspecial` (opcional: aparece
+// pelo menos a cada 3 ataques na fase 2) e, se quiser, `entrarFase2()` e `quadroQueda`.
 export default class Boss extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, textura, { nome, vida }) {
     super(scene, x, y, textura, 0);
@@ -19,26 +18,43 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     this.fase = 1;
     this.ativo = false;
     this.morto = false;
+    this.caindo = false;
     this.timers = [];
     this.tintBase = null;
     this.balao = null;
     this.quadroQueda = null;
-    this.caindo = false;
+    this.animParado = `${textura}-parado`;
+    this.sequenciaFase1 = [];
+    this.ataquesFase2 = [];
+    this.ataqueEspecial = null;
+    this.pausas = CHEFE[textura].pausas;
+    this.historico = [];
+    this.indice = 0;
+    this.sombras = new Set();
   }
 
   get jogador() {
     return this.scene.jogador;
   }
 
-  olharParaJogador() {
-    // sprites de chefe são desenhados virados para a ESQUERDA
-    this.setFlipX(this.jogador.x > this.x);
+  // Fase 2 (vida abaixo da metade): mesmo visual, ataques mais rápidos ou um ataque a mais.
+  get bravo() {
+    return this.fase === 2;
+  }
+
+  get pausa() {
+    return this.bravo ? this.pausas.fase2 : this.pausas.fase1;
   }
 
   get direcaoJogador() {
     return this.jogador.x > this.x ? 1 : -1;
   }
 
+  olharParaJogador() {
+    this.setFlipX(this.jogador.x > this.x);
+  }
+
+  // delayedCall que é cancelado quando o chefe morre ou para (pararTudo).
   agendar(ms, fn) {
     const t = this.scene.time.delayedCall(ms, () => {
       if (!this.morto && this.active) fn();
@@ -47,15 +63,96 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     return t;
   }
 
+  // Cancela os ataques agendados e apaga as sombras de aviso que ainda estão no chão.
   pararTudo() {
     for (const t of this.timers) t.remove(false);
     this.timers = [];
+    for (const s of [...this.sombras]) s.destroy();
   }
 
   comecar() {
     this.ativo = true;
+    this.play(this.animParado);
   }
 
+  voltarAoNormal() {
+    this.play(this.animParado, true);
+  }
+
+  // Fase 1 segue a sequência fixa; na fase 2 sorteia sem repetir o anterior, e o ataque
+  // especial não demora mais que 3 ataques para aparecer.
+  proximoAtaque() {
+    let ataque;
+    if (!this.bravo) {
+      ataque = this.sequenciaFase1[this.indice % this.sequenciaFase1.length];
+      this.indice += 1;
+    } else {
+      const opcoes = this.ataquesFase2.filter((a) => a !== this.historico.at(-1));
+      const esp = this.ataqueEspecial;
+      const faltaEspecial = esp && opcoes.includes(esp) && !this.historico.slice(-3).includes(esp);
+      ataque = faltaEspecial ? esp : Phaser.Utils.Array.GetRandom(opcoes);
+    }
+    this.historico.push(ataque);
+    if (this.historico.length > 3) this.historico.shift();
+    this[ataque]();
+  }
+
+  // Depois de `ms`, volta à pose parada e agenda o próximo ataque (após a pausa).
+  terminarAtaque(ms, pausaExtra = 0) {
+    this.agendar(ms, () => {
+      this.voltarAoNormal();
+      this.agendar(this.pausa + pausaExtra, () => this.proximoAtaque());
+    });
+  }
+
+  // Projétil lançado de (x0, y0) em arco (com a gravidade) até cair em (alvoX, alvoY) após `tempoVoo` s.
+  lancarEmArco(textura, x0, y0, alvoX, alvoY, tempoVoo) {
+    const p = this.scene.projeteis.create(x0, y0, textura);
+    p.setDepth(PROF.projeteis);
+    p.setVelocity((alvoX - x0) / tempoVoo, (alvoY - y0 - 0.5 * GRAVIDADE * tempoVoo * tempoVoo) / tempoVoo);
+    return p;
+  }
+
+  // X do alvo de um arremesso: o jogador deslocado de `desvioX`, sem sair da arena.
+  alvoNaArena(desvioX = 0, margem = 8) {
+    const cena = this.scene;
+    return Phaser.Math.Clamp(this.jogador.x + desvioX, cena.arenaX0 + margem, cena.arenaX1 - margem);
+  }
+
+  // Sombra de aviso no chão: cresce até o tamanho certo em `duracao` ms e pisca até ser destruída.
+  criarSombra(x, largura, duracao) {
+    const cena = this.scene;
+    const sombra = cena.add.ellipse(x, cena.chaoY - 1, largura, 8, 0x1a0d33, 0.75).setDepth(PROF.projeteis).setScale(0.3);
+    this.sombras.add(sombra);
+    sombra.once('destroy', () => {
+      this.sombras.delete(sombra);
+      cena.tweens.killTweensOf(sombra);
+    });
+    cena.tweens.add({ targets: sombra, scale: 1, duration: duracao });
+    cena.tweens.add({ targets: sombra, alpha: 0.35, duration: 160, yoyo: true, repeat: -1 });
+    return sombra;
+  }
+
+  // Chuva de `qtd` objetos do alto: um sempre em cima do jogador e o resto espalhado com espaço
+  // para desviar. Cada um tem sombra de aviso por `aviso` ms; `criar(x)` solta o objeto.
+  // Devolve quanto tempo a chuva leva (para terminar o ataque).
+  chuva(qtd, aviso, larguraSombra, criar) {
+    const cena = this.scene;
+    const lugares = [this.alvoNaArena(0, 16)];
+    for (let tent = 0; lugares.length < qtd && tent < 60; tent++) {
+      const x = Phaser.Math.Between(cena.arenaX0 + 20, cena.arenaX1 - 20);
+      if (lugares.every((l) => Math.abs(l - x) >= CHEFE.chuva.espaco)) lugares.push(x);
+    }
+    lugares.forEach((x, i) => {
+      this.agendar(i * CHEFE.chuva.intervalo, () => {
+        const sombra = this.criarSombra(x, larguraSombra, aviso);
+        this.agendar(aviso, () => criar(x).once('destroy', () => sombra.destroy()));
+      });
+    });
+    return aviso + qtd * CHEFE.chuva.intervalo + 200;
+  }
+
+  // Leva `dano` de um tiro; na metade da vida entra na fase 2 e, zerada, morre.
   levarTiro(dano = 1) {
     if (!this.ativo || this.morto) return;
     this.vida = Math.max(0, this.vida - dano);
@@ -71,9 +168,9 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
 
   entrarFase2() {}
 
-  // Balão de fala em cima do chefe
+  // Balão de fala em cima do chefe (sem sair da tela), que some depois de `ms`.
   falar(texto, ms = 1600) {
-    if (this.balao) this.balao.destroy();
+    this.balao?.destroy();
     const t = this.scene.add
       .text(this.x, this.y - this.displayHeight - 10, texto, {
         fontFamily: FONTE,
@@ -85,7 +182,6 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
       })
       .setOrigin(0.5, 1)
       .setDepth(PROF.texto);
-    // não deixa o balão sair da tela
     const cam = this.scene.cameras.main;
     const meia = t.width / 2 + 4;
     t.x = Phaser.Math.Clamp(t.x, cam.scrollX + meia, cam.scrollX + cam.width - meia);
@@ -96,6 +192,13 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
+  // Apaga o balão de fala na hora.
+  calar() {
+    this.balao?.destroy();
+    this.balao = null;
+  }
+
+  // Derrota: para tudo, solta fumaça e avisa a fase (que cuida do saco do aluguel e do final).
   morrer() {
     this.morto = true;
     this.ativo = false;
@@ -112,19 +215,24 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     this.scene.chefeDerrotado(this);
   }
 
-  // Derrotado: dá um pulinho de susto e cai atravessando o chão até sumir embaixo da tela.
-  cairDoMapa() {
-    if (!this.active) return;
+  // Sai de cena sem colisão: velocidade (vx, vy) e giro até `angulo` em `duracao` ms.
+  sairVoando(vx, vy, angulo, duracao) {
     this.caindo = true;
     this.anims.stop();
     if (this.quadroQueda !== null) this.setFrame(this.quadroQueda);
     this.body.checkCollision.none = true;
     this.setCollideWorldBounds(false);
-    this.setVelocity(this.direcaoJogador * -40, -260);
-    this.scene.tweens.add({ targets: this, angle: this.direcaoJogador * -25, duration: 700 });
+    this.setVelocity(vx, vy);
+    this.scene.tweens.add({ targets: this, angle: angulo, duration: duracao });
   }
 
-  // chamado a cada quadro pela fase
+  // Derrotado: dá um pulinho de susto e cai atravessando o chão até sumir embaixo da tela.
+  cairDoMapa() {
+    if (!this.active) return;
+    this.sairVoando(this.direcaoJogador * -40, -260, this.direcaoJogador * -25, 700);
+  }
+
+  // Chamado a cada quadro pela fase.
   atualizar() {
     if (this.balao) this.balao.y = this.y - this.displayHeight - 10;
     if (this.caindo && this.y - this.displayHeight > ALTURA + 20) this.destroy();

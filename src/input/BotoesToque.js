@@ -1,13 +1,5 @@
 import { t } from '../i18n/idioma.js';
 
-// Botões de toque como elementos da página (fora do canvas), presos no rodapé da tela:
-// ◀ ▶ no canto inferior esquerdo, TIRO e ▲ (pulo) no inferior direito.
-// - Celular em pé: o jogo fica no meio da tela e os botões na faixa vazia abaixo dele.
-// - Celular deitado: os botões ficam por cima dos cantos de baixo do jogo.
-// Escrevem no mesmo estado `registry.get('toque')` que o Controls lê. Aceitam vários dedos ao
-// mesmo tempo e deslizar o dedo de um botão para o outro (ex.: de ◀ para ▶).
-// Só aparecem em aparelhos de toque e durante a fase (a HUD chama `mostrar`).
-
 const BOTOES = [
   { acao: 'esquerda', rotulo: '◀', grupo: 0 },
   { acao: 'direita', rotulo: '▶', grupo: 0 },
@@ -15,6 +7,10 @@ const BOTOES = [
   { acao: 'pulo', rotulo: '▲', grupo: 1 },
 ];
 
+// Cria os botões de toque como elementos da página, presos no rodapé (◀ ▶ à esquerda, TIRO e ▲ à
+// direita): abaixo do jogo com o celular em pé e por cima dos cantos com ele deitado. Escrevem no
+// estado `registry 'toque'`, aceitam vários dedos e deslizar de um botão para outro. Devolve
+// `mostrar(sim)`, que a HUD usa para exibi-los só durante a fase (e só em aparelhos de toque).
 export function criarBotoesToque(game) {
   const estado = game.registry.get('toque') ?? {};
   for (const b of BOTOES) estado[b.acao] = false;
@@ -28,7 +24,7 @@ export function criarBotoesToque(game) {
     raiz.appendChild(g);
   });
 
-  const dedos = new Map(); // pointerId -> ação do botão embaixo do dedo
+  const dedos = new Map();
   const atualizar = () => {
     const ativas = new Set(dedos.values());
     for (const b of BOTOES) {
@@ -47,8 +43,8 @@ export function criarBotoesToque(game) {
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       try {
-        el.setPointerCapture(e.pointerId); // continua recebendo o dedo mesmo se ele sair do botão
-      } catch { /* sem captura, o botão ainda funciona enquanto o dedo estiver em cima dele */ }
+        el.setPointerCapture(e.pointerId);
+      } catch {}
       dedos.set(e.pointerId, b.acao);
       atualizar();
     });
@@ -68,7 +64,6 @@ export function criarBotoesToque(game) {
     grupos[b.grupo].appendChild(el);
   }
 
-  // aparelho de toque: pela mídia do navegador ou no primeiro toque (aparelhos "híbridos")
   const marcarToque = () => document.body.classList.add('tem-toque');
   if (window.matchMedia('(pointer: coarse)').matches || game.device.input.touch) marcarToque();
   window.addEventListener('touchstart', marcarToque, { once: true, passive: true });

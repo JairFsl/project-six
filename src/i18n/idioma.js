@@ -1,40 +1,38 @@
 import { TEXTOS } from '../config/textos.js';
 
-// Idioma do jogo: 'pt' (padrão) ou 'en'. A escolha fica salva no navegador.
-// Ao trocar, emite `idioma:mudou` em game.events para as cenas atualizarem os textos na tela.
 const CHAVE_SALVA = 'dia-do-aluguel:idioma';
-export const IDIOMAS = ['pt', 'en'];
+const IDIOMAS = ['pt', 'en'];
 
 let atual = lerSalvo() ?? 'pt';
 
+// Idioma salvo no navegador ('pt' ou 'en'), ou null se não houver ou o armazenamento estiver bloqueado.
 function lerSalvo() {
   try {
     const v = localStorage.getItem(CHAVE_SALVA);
     return IDIOMAS.includes(v) ? v : null;
   } catch {
-    return null; // navegação privada ou armazenamento bloqueado
+    return null;
   }
 }
 
-export function idioma() {
-  return atual;
-}
-
+// Troca o idioma, salva no navegador (quando o armazenamento deixa) e avisa as cenas com o
+// evento `idioma:mudou`.
 export function mudarIdioma(novo, game = null) {
   if (!IDIOMAS.includes(novo) || novo === atual) return;
   atual = novo;
   try {
     localStorage.setItem(CHAVE_SALVA, novo);
-  } catch { /* sem armazenamento: vale só nesta sessão */ }
+  } catch {}
   aplicarNoHtml();
   game?.events.emit('idioma:mudou', novo);
 }
 
+// Passa para o próximo idioma da lista.
 export function alternarIdioma(game = null) {
   mudarIdioma(IDIOMAS[(IDIOMAS.indexOf(atual) + 1) % IDIOMAS.length], game);
 }
 
-// Texto da interface pela chave (ver config/textos.js)
+// Texto da interface pela chave (config/textos.js), com o português como reserva.
 export function t(chave) {
   const texto = TEXTOS[atual][chave] ?? TEXTOS.pt[chave];
   if (texto === undefined) {
@@ -44,18 +42,18 @@ export function t(chave) {
   return texto;
 }
 
-// Texto de dado ({ pt, en }) vindo de levels.js ou de um chefe; string simples passa direto
+// Texto de dado no formato { pt, en } (fases e chefes); string simples passa direto.
 export function tr(valor) {
   if (valor && typeof valor === 'object') return valor[atual] ?? valor.pt;
   return valor;
 }
 
-// "R$ 1.250" em português, "R$ 1,250" em inglês
+// Valor em reais: "R$ 1.250" em português, "R$ 1,250" em inglês.
 export function formatarDinheiro(valor) {
   return `R$ ${valor.toLocaleString(atual === 'pt' ? 'pt-BR' : 'en-US')}`;
 }
 
-// Idioma da página (atributo lang do html)
+// Atualiza o atributo lang da página.
 export function aplicarNoHtml() {
   document.documentElement.lang = atual === 'pt' ? 'pt-BR' : 'en';
 }

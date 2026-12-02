@@ -1,70 +1,77 @@
-// Números que controlam a "sensação" do jogo. Ajuste aqui antes de mexer no código.
-
-// Resolução base 640x360: escala exata 2x em 1280x720 e 3x em 1920x1080.
+// Resolução base 640x360 (escala exata 2x em 1280x720 e 3x em 1920x1080), tile de 16 px, gravidade
+// em px/s² e CHAO_Y = topo do chão na tela (linha 20 do mapa).
 export const LARGURA = 640;
 export const ALTURA = 360;
 export const TILE = 16;
 export const GRAVIDADE = 900;
-export const CHAO_Y = 320;       // topo do calçadão na tela (linha 20 do mapa); usado no menu e no cenário
+export const CHAO_Y = 320;
 
-export const FONTE = '"Pixelify Sans", monospace';
+// Fonte pixelada Jersey 10 (licença OFL): letras grossas e bem distintas, com acentos.
+export const FONTE = '"Jersey 10", monospace';
 
-// Tamanhos de texto (px na resolução base)
+// Tamanhos de texto em px na resolução base.
 export const TEXTO = {
-  pequeno: 13,
-  medio: 26,
-  grande: 52,
+  pequeno: 20,
+  medio: 36,
+  grande: 64,
 };
 
-// Linha do topo da HUD: vida do jogador (esquerda), pause (centro) e vida do chefe (direita),
-// todos centrados na mesma altura e com a mesma margem até as bordas da tela.
-// As duas barras laterais têm a mesma largura, então os espaços até o pause ficam iguais.
+// Linha do topo da HUD: margem até as bordas, centro vertical da linha e largura das duas barras
+// laterais (HP do jogador e do chefe), em px.
 export const HUD = {
-  margem: 16,          // distância das bordas esquerda/direita
-  linhaY: 16,          // centro vertical da linha do topo
-  larguraBarra: 200,   // largura das barras de HP do jogador e do chefe
+  margem: 16,
+  linhaY: 16,
+  larguraBarra: 200,
 };
 
-export const VALOR_NOTA = 50;    // quanto vale cada nota de dinheiro pega no caminho
+// Valor de cada nota de dinheiro pega no caminho.
+export const VALOR_NOTA = 50;
 
-// Passagem de fase depois de pegar o saco do aluguel
+// Tempos (ms) depois de pegar o saco do aluguel: contador da HUD subindo, jogador saindo andando,
+// início da próxima fase e, no fim do jogo, duração do abraço até a tela final.
 export const VITORIA = {
-  contarDinheiro: 900,   // ms do contador da HUD subindo com o valor do aluguel
-  sairAndando: 1100,     // ms até o jogador sair andando sozinho pela direita da arena
-  proximaFase: 2600,     // ms até a próxima fase começar sozinha (com ele entrando pela esquerda)
+  contarDinheiro: 900,
+  sairAndando: 1100,
+  proximaFase: 2600,
+  abraco: 2400,
 };
 
+// Jogador. Velocidades em px/s (negativo = para cima); coyote, bufferPulo, cadenciaTiro,
+// alcanceBala, invencivel, retornoTravado, travadoDano, claraoTiro e piscaInvencivel em ms; hpMax em
+// segmentos. Dano: empurrão (empurraoDano, px/s) e controle travado. Retorno do buraco: reaparece
+// retornoAltura px acima de um chão firme com retornoMargem px de chão para os dois lados.
 export const JOGADOR = {
   velocidade: 125,
-  pulo: -380,            // velocidade vertical inicial do pulo (alcança ~5 tiles segurando o botão)
-  corteDoPulo: -140,     // soltar o botão cedo corta o pulo neste valor
-  coyote: 90,            // ms em que ainda dá para pular depois de sair da beirada
-  bufferPulo: 120,       // ms que um aperto de pulo "espera" o personagem tocar o chão
-  cadenciaTiro: 140,     // ms entre tiros com o botão segurado
+  pulo: -380,
+  corteDoPulo: -140,
+  coyote: 90,
+  bufferPulo: 120,
+  cadenciaTiro: 140,
   velocidadeBala: 380,
-  alcanceBala: 900,      // ms até a bala sumir
-  hpMax: 5,             // segmentos da barra de HP: 5 danos = derrota
-  invencivel: 1300,      // ms piscando depois de tomar dano
-  // ao cair num buraco: volta num lugar com chão firme e cai do alto
-  retornoAltura: 64,     // px acima do chão onde ele reaparece (4 tiles)
-  retornoMargem: 40,     // precisa ter chão até esta distância para os dois lados (px)
-  retornoTravado: 600,   // ms sem controle depois de reaparecer (tecla segurada não joga ele no buraco de novo)
+  alcanceBala: 900,
+  hpMax: 5,
+  invencivel: 1300,
+  retornoAltura: 64,
+  retornoMargem: 40,
+  retornoTravado: 600,
+  travadoDano: 220,
+  empurraoDano: { x: 140, y: -200 },
+  claraoTiro: 50,
+  piscaInvencivel: 70,
+  puloMorte: -320,
 };
 
-// Sprite do protagonista (desenho em tools/arte_protagonista.py). Medidas em px dentro do quadro.
+// Sprite do protagonista (px no quadro). Corpo de física e ponta da pistola (relativa ao pé)
+// valem para ele virado para a direita. Quadros: 0-3 parado, 4-11 correndo, 12-13 pulo, 14 dano.
 export const SPRITE_JOGADOR = {
   largura: 32,
   altura: 48,
-  // corpo de física: tronco e pernas, sem a pistola; offsetX vale para ele virado para a direita
   corpo: { largura: 12, altura: 41, offsetX: 8, offsetY: 7 },
-  // ponta da pistola em relação ao pé do personagem (origem 0.5, 1), virado para a direita
   ponteira: { x: 14, y: -36 },
-  // quadros da folha: 0-3 parado, 4-11 correndo, 12 pulo subindo, 13 pulo caindo, 14 dano
   quadros: { parado: [0, 3], correndo: [4, 11], puloSobe: 12, puloCai: 13, dano: 14 },
 };
 
-// Sprite do flamingo (desenho em tools/arte_flamingo.py). O corpo de física cobre corpo, pescoço e
-// cabeça, para o tiro (36 px acima do chão) acertar. offsetX vale para ele virado para a direita.
+// Sprite do flamingo. O corpo cobre corpo, pescoço e cabeça para o tiro (36 px do chão) acertar.
 export const SPRITE_FLAMINGO = {
   largura: 30,
   altura: 44,
@@ -72,30 +79,104 @@ export const SPRITE_FLAMINGO = {
   quadros: 4,
 };
 
-// Inimigos do caminho (além do flamingo). Desenhos em tools/arte_inimigos.py.
+// Inimigos do caminho. Distâncias em px, velocidades em px/s (quique negativo = para cima),
+// danoNoBuraco em segmentos. margemArena: distância da arena em que eles viram de volta.
 export const INIMIGOS = {
-  margemArena: 32,       // inimigos do caminho viram antes de chegar a esta distância da arena (px)
+  margemArena: 32,
+  flamingo: {
+    vida: 3,
+    velocidade: 35,
+  },
   gaivota: {
     vida: 2,
-    velocidade: 95,       // px/s voando na horizontal
-    alcance: 300,         // começa a atacar quando o jogador está a esta distância (px)
-    rasante: 220,         // distância horizontal (px) que o rasante leva para descer e subir de novo
-    alturaRasante: 38,    // no ponto mais baixo do rasante fica a esta altura do chão (altura do tiro)
+    velocidade: 95,
+    alcance: 300,
+    rasante: 220,
+    alturaRasante: 38,
   },
   bola: {
     vida: 1,
-    velocidade: 85,       // px/s rolando em direção ao jogador
-    quique: -330,         // velocidade do quique (~60 px de altura)
+    velocidade: 85,
+    quique: -330,
+  },
+  patinete: {
+    vida: 2,
+    velocidade: 50,
+  },
+  jacare: {
+    distanciaBoca: 90,
+    velocidadeFuga: 130,
+    danoNoBuraco: 2,
   },
 };
 
+// Sprite da pessoa de patinete (o corpo cobre a pessoa, para o tiro acertar o tronco).
+export const SPRITE_PATINETE = {
+  largura: 40,
+  altura: 52,
+  corpo: { largura: 16, altura: 44, offsetX: 9, offsetY: 7 },
+};
+
+// Sprite do jacaré: corpo deitado e empinado (cabeça na altura do tiro). Quadros: 0-1 deitado,
+// 2 empinado de boca aberta, 3 escondido no buraco.
+export const SPRITE_JACARE = {
+  largura: 48,
+  altura: 44,
+  deitado: { largura: 34, altura: 12, offsetX: 7, offsetY: 31 },
+  empinado: { largura: 24, altura: 41, offsetX: 22, offsetY: 2 },
+};
+
+// Carros da fase 3 (`C` sedã, `c` compacto; `K`/`k` os mesmos no fundo). capo e teto em px a partir
+// do chão; cabine = faixa do teto onde dá para pisar, a partir da esquerda do desenho virado para a direita.
+export const CARROS = {
+  C: { textura: 'carro_seda', largura: 80, capo: 23, teto: 35, cabine: [26, 52] },
+  c: { textura: 'carro_compacto', largura: 64, capo: 25, teto: 37, cabine: [16, 46] },
+};
+
+// Tom aplicado nos carros de fundo (mais escuros, "atrás").
+export const COR_CARRO_FUNDO = 0xb49ccc;
+
+// Cenário da fase: largura (px) de cada RenderTexture com as peças paradas e cores da água dos buracos.
+export const MAPA = {
+  larguraPedaco: 1024,
+  corAgua: 0x1b6f8a,
+  corMarola: 0x7ff0e6,
+};
+
+// Chefes: vida e pausa entre ataques (ms) normal e bravo (fase2). Chuva de objetos: distância
+// mínima entre os lugares onde caem (px) e intervalo entre eles (ms).
+export const CHEFE = {
+  durval: { vida: 80, pausas: { fase1: 850, fase2: 520 } },
+  neide: { vida: 90, pausas: { fase1: 820, fase2: 480 } },
+  candy: { vida: 100, pausas: { fase1: 820, fase2: 480 } },
+  chuva: { espaco: 56, intervalo: 120 },
+};
+
+// Presidiária do fim do jogo: velocidade correndo (px/s), preparo do chute e tempo até comemorar (ms).
+export const PRESIDIARIA = {
+  velocidade: 300,
+  preparoChute: 260,
+  comemorar: 650,
+};
+
+// Telas: tempo (ms) em que a escolha da Candy ignora teclas logo ao abrir; tempo (ms) que a tela
+// "FIM" fica aberta antes de voltar sozinha para o menu; no porão, distância (px) do centro em que
+// a presidiária fica toda iluminada.
+export const CENAS = {
+  esperaEscolha: 350,
+  fimAteMenu: 2000,
+  luzPorao: 70,
+};
+
+// Profundidades de desenho (maior = na frente).
 export const PROF = {
   ceu: 0,
   sol: 1,
   predios: 2,
   coqueirosLonge: 3,
   coqueirosPerto: 4,
-  suportes: 4.5,         // postes de ferro dos toldos: atrás dos toldos, do chão e do jogador
+  suportes: 4.5,
+  carrosFundo: 4.6,
   tiles: 5,
   itens: 6,
   inimigos: 7,
@@ -105,14 +186,4 @@ export const PROF = {
   balas: 11,
   efeitos: 12,
   texto: 20,
-};
-
-export const CORES = {
-  rosa: '#ff7ab0',
-  rosaClaro: '#ffd1e3',
-  turquesa: '#40e0d0',
-  amarelo: '#ffe066',
-  roxo: '#2b1654',
-  roxoTexto: '#3a1450',
-  verde: '#8be38b',
 };

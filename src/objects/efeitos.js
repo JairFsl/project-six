@@ -37,3 +37,13 @@ export function textoFlutuante(scene, x, y, texto, cor = '#8be38b') {
     .setDepth(PROF.texto);
   scene.tweens.add({ targets: t, y: y - 18, alpha: 0, duration: 700, onComplete: () => t.destroy() });
 }
+
+// Respingo de água (gotinhas que sobem e caem) quando algo cai num buraco alagado.
+export function respingo(scene, x, y, qtd = 8) {
+  for (let i = 0; i < qtd; i++) {
+    const g = scene.add.rectangle(x, y, 2, 2, i % 2 ? 0x7ff0e6 : 0xffffff).setDepth(PROF.efeitos);
+    const dx = (Math.random() - 0.5) * 36;
+    scene.tweens.add({ targets: g, x: x + dx, duration: 450, onComplete: () => g.destroy() });
+    scene.tweens.add({ targets: g, y: y - 14 - Math.random() * 14, duration: 220, yoyo: true, ease: 'Quad.out' });
+  }
+}

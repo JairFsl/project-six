@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { LARGURA, ALTURA, FONTE, TEXTO, PROF } from '../config/constants.js';
+import { LARGURA, ALTURA, FONTE, TEXTO } from '../config/constants.js';
 import { t, alternarIdioma } from '../i18n/idioma.js';
+import { criarBotoes } from './botoesMenu.js';
 
-// Menu de pause por cima da fase (a fase fica parada enquanto ele está aberto).
-// Abre pelo botão de pause da HUD ou pelas teclas ESC / P (ver LevelScene.pausar).
-// Opções: continuar, reiniciar a fase e trocar o idioma (português / inglês).
-// Teclado: ↑ ↓ (ou W S) escolhem, Enter/Espaço confirmam, ← → trocam o idioma,
-// ESC/P voltam ao jogo.
+const OPCOES = ['pausa.continuar', 'pausa.reiniciar', 'pausa.idioma'];
+const IDIOMA = 2;
+
+// Menu de pause por cima da fase parada: CONTINUAR, REINICIAR A FASE e IDIOMA.
+// Teclado: ↑ ↓ (ou W S) escolhem, Enter/Espaço confirmam, ← → (ou A D) trocam o idioma, ESC/P voltam.
 export default class PauseScene extends Phaser.Scene {
   constructor() {
     super('Pause');
@@ -14,67 +15,39 @@ export default class PauseScene extends Phaser.Scene {
 
   create(dados) {
     this.fase = dados.fase ?? 0;
-    this.abertoEm = this.time.now;
+    const abertoEm = this.time.now;
 
     this.add.rectangle(0, 0, LARGURA, ALTURA, 0x1a0d33, 0.72).setOrigin(0);
     const estilo = (tam, cor) => ({ fontFamily: FONTE, fontSize: `${tam}px`, color: cor, align: 'center' });
     this.titulo = this.add
-      .text(LARGURA / 2, 96, '', { ...estilo(TEXTO.medio, '#ffe066'), fontStyle: 'bold', stroke: '#ff3d8b', strokeThickness: 5 })
+      .text(LARGURA / 2, 96, '', { ...estilo(TEXTO.medio, '#ffe066'), stroke: '#ff3d8b', strokeThickness: 5 })
       .setOrigin(0.5);
     this.dica = this.add.text(LARGURA / 2, ALTURA - 40, '', estilo(TEXTO.pequeno, '#9a7aa8')).setOrigin(0.5);
 
-    this.opcoes = [
-      { chave: 'pausa.continuar', acao: () => this.continuar() },
-      { chave: 'pausa.reiniciar', acao: () => this.irParaFase(this.fase) },
-      { chave: 'pausa.idioma', acao: () => alternarIdioma(this.game) },
-    ];
-    this.opcoes.forEach((o, i) => {
-      o.t = this.add
-        .text(LARGURA / 2, 160 + i * 36, '', { ...estilo(TEXTO.pequeno, '#ffffff'), backgroundColor: '#3a1450', padding: { x: 11, y: 8 } })
-        .setOrigin(0.5)
-        .setDepth(PROF.texto)
-        .setInteractive({ useHandCursor: true });
-      o.t.on('pointerdown', () => {
-        this.selecionar(i);
-        o.acao();
-      });
-      o.t.on('pointerover', () => this.selecionar(i));
-    });
+    const acoes = [() => this.continuar(), () => this.reiniciar(), () => alternarIdioma(this.game)];
+    const itens = OPCOES.map((_, i) => ({ x: LARGURA / 2, y: 160 + i * 42, texto: '' }));
+    this.menu = criarBotoes(this, itens, { ...estilo(TEXTO.pequeno, '#ffffff'), padding: { x: 11, y: 8 } }, (i) => acoes[i]());
     this.atualizarTextos();
-    this.selecionar(0);
 
-    // teclado
     const k = this.input.keyboard;
-    const pronto = () => this.time.now - this.abertoEm > 150; // evita fechar com a mesma tecla que abriu
-    k.on('keydown-UP', () => this.mover(-1));
-    k.on('keydown-W', () => this.mover(-1));
-    k.on('keydown-DOWN', () => this.mover(1));
-    k.on('keydown-S', () => this.mover(1));
-    k.on('keydown-ENTER', () => this.opcoes[this.sel].acao());
-    k.on('keydown-SPACE', () => this.opcoes[this.sel].acao());
+    const pronto = () => this.time.now - abertoEm > 150;
+    for (const tecla of ['UP', 'W']) k.on(`keydown-${tecla}`, () => this.menu.mover(-1));
+    for (const tecla of ['DOWN', 'S']) k.on(`keydown-${tecla}`, () => this.menu.mover(1));
+    for (const tecla of ['ENTER', 'SPACE']) k.on(`keydown-${tecla}`, () => this.menu.confirmar());
     for (const tecla of ['LEFT', 'RIGHT', 'A', 'D']) {
-      k.on(`keydown-${tecla}`, () => this.opcoes[this.sel].chave === 'pausa.idioma' && alternarIdioma(this.game));
+      k.on(`keydown-${tecla}`, () => this.menu.sel === IDIOMA && alternarIdioma(this.game));
     }
-    k.on('keydown-ESC', () => pronto() && this.continuar());
-    k.on('keydown-P', () => pronto() && this.continuar());
+    for (const tecla of ['ESC', 'P']) k.on(`keydown-${tecla}`, () => pronto() && this.continuar());
 
     this.game.events.on('idioma:mudou', this.atualizarTextos, this);
     this.events.once('shutdown', () => this.game.events.off('idioma:mudou', this.atualizarTextos, this));
   }
 
+  // Textos da tela no idioma atual.
   atualizarTextos() {
     this.titulo.setText(t('pausa.titulo'));
     this.dica.setText(t('pausa.dica'));
-    for (const o of this.opcoes) o.t.setText(t(o.chave));
-  }
-
-  mover(d) {
-    this.selecionar((this.sel + d + this.opcoes.length) % this.opcoes.length);
-  }
-
-  selecionar(i) {
-    this.sel = i;
-    this.opcoes.forEach((o, k) => o.t.setBackgroundColor(k === i ? '#ff3d8b' : '#3a1450'));
+    this.menu.textos.forEach((txt, i) => txt.setText(t(OPCOES[i])));
   }
 
   continuar() {
@@ -82,10 +55,10 @@ export default class PauseScene extends Phaser.Scene {
     this.scene.stop();
   }
 
-  // reinicia a fase do começo
-  irParaFase(fase) {
+  // Recomeça a fase atual do início.
+  reiniciar() {
     this.scene.stop('UI');
     this.scene.stop('Level');
-    this.scene.start('Level', { fase });
+    this.scene.start('Level', { fase: this.fase });
   }
 }

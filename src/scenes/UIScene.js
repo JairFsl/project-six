@@ -1,22 +1,19 @@
 import Phaser from 'phaser';
 import { LARGURA, ALTURA, FONTE, TEXTO, JOGADOR, PROF, HUD } from '../config/constants.js';
-import { t, tr, formatarDinheiro } from '../i18n/idioma.js';
+import { tr, formatarDinheiro } from '../i18n/idioma.js';
 
-const COR_HP = 0x40e0d0;       // turquesa (o chefe é rosa)
+const COR_HP = 0x40e0d0;
 const COR_HP_VAZIO = 0x4a2a6a;
 
-// HUD (barra de HP, dinheiro, barra do chefe, avisos, botão de pause).
-// Os botões de toque são elementos da página (src/input/BotoesToque.js); a HUD só mostra/esconde.
-// Recebe eventos da fase via `game.events` com prefixo "hud:".
-// O botão de pause emite `jogo:pausar`; a fase decide se pode pausar.
+// HUD por cima da fase: HP e dinheiro, barra do chefe, avisos e botão de pause. Recebe eventos
+// `hud:*` da fase, emite `jogo:pausar` e mostra/esconde os botões de toque da página.
 export default class UIScene extends Phaser.Scene {
   constructor() {
     super('UI');
   }
 
-  // dados: { fase, vida, dinheiro } — estado inicial vindo da fase
+  // dados: { fase, vida, dinheiro }, o estado inicial vindo da fase.
   create(dados = {}) {
-    // canto superior esquerdo: barra de HP do jogador e, logo abaixo, o dinheiro
     this.criarBarraHP();
     if (dados.vida !== undefined) this.atualizarHP(dados.vida);
     this.dinheiro = dados.dinheiro ?? 0;
@@ -54,14 +51,13 @@ export default class UIScene extends Phaser.Scene {
     return { fontFamily: FONTE, fontSize: `${tam}px`, color: cor, stroke: '#2b1654', strokeThickness: 4, align: 'center' };
   }
 
-  // textos da HUD que mudam com o idioma
+  // Textos da HUD que mudam com o idioma.
   atualizarTextos() {
     this.textoDinheiro.setText(formatarDinheiro(this.dinheiro));
     if (this.dadosChefe) this.nomeChefe.setText(tr(this.dadosChefe));
   }
 
-  // ----------------------------------------------------------- HP do jogador
-  // Mesma moldura da barra do chefe, dividida em JOGADOR.hpMax segmentos (cada dano tira 1).
+  // Barra de HP do jogador no canto superior esquerdo, dividida em JOGADOR.hpMax segmentos.
   criarBarraHP() {
     const x0 = HUD.margem;
     const y = HUD.linhaY;
@@ -78,10 +74,10 @@ export default class UIScene extends Phaser.Scene {
     this.hp = JOGADOR.hpMax;
   }
 
+  // Acende os segmentos de vida; o segmento perdido pisca branco antes de apagar.
   atualizarHP(v) {
     this.segmentos.forEach((s, i) => {
       const cheio = i < v;
-      // o segmento perdido pisca branco antes de apagar
       if (!cheio && i < this.hp) {
         s.setFillStyle(0xffffff);
         this.time.delayedCall(120, () => s.setFillStyle(COR_HP_VAZIO));
@@ -92,7 +88,7 @@ export default class UIScene extends Phaser.Scene {
     this.hp = v;
   }
 
-  // contador do dinheiro subindo até o novo total (aluguel recebido), com o texto pulsando
+  // Contador do dinheiro subindo até o novo total (aluguel recebido), com o texto pulsando.
   somarDinheiro(total, ms) {
     const de = this.dinheiro;
     this.dinheiro = total;
@@ -110,9 +106,9 @@ export default class UIScene extends Phaser.Scene {
     this.tweens.add({ targets: this.textoDinheiro, scale: 1.25, duration: 150, yoyo: true, repeat: Math.max(0, Math.floor(ms / 300) - 1) });
   }
 
-  // ----------------------------------------------------------- avisos
+  // Aviso grande no centro da tela por `ms` milissegundos.
   aviso(texto, ms = 1500) {
-    const aviso = this.add.text(LARGURA / 2, ALTURA / 2 - 40, texto, { ...this.estilo(TEXTO.medio, '#ffe066'), fontStyle: 'bold', strokeThickness: 6, lineSpacing: 10 })
+    const aviso = this.add.text(LARGURA / 2, ALTURA / 2 - 40, texto, { ...this.estilo(TEXTO.medio, '#ffe066'), strokeThickness: 6, lineSpacing: 2 })
       .setOrigin(0.5)
       .setDepth(PROF.texto)
       .setScale(0.2);
@@ -120,8 +116,7 @@ export default class UIScene extends Phaser.Scene {
     this.tweens.add({ targets: aviso, alpha: 0, delay: ms, duration: 300, onComplete: () => aviso.destroy() });
   }
 
-  // ----------------------------------------------------------- pause
-  // Botão discreto no topo central: dois tracinhos, meio transparente; acende ao passar o mouse.
+  // Botão de pause discreto no topo central (acende ao passar o mouse), com área de toque maior.
   criarBotaoPausa() {
     const x = LARGURA / 2;
     const y = HUD.linhaY;
@@ -131,16 +126,13 @@ export default class UIScene extends Phaser.Scene {
       this.add.rectangle(-3, 0, 3, 8, 0xffd1e3),
       this.add.rectangle(3, 0, 3, 8, 0xffd1e3),
     ]);
-    // área de toque maior que o desenho, para o dedo acertar fácil
     const area = this.add.zone(x, y + 4, 48, 36).setInteractive({ useHandCursor: true });
     area.on('pointerover', () => icone.setAlpha(0.95));
     area.on('pointerout', () => icone.setAlpha(0.45));
     area.on('pointerdown', () => this.game.events.emit('jogo:pausar'));
   }
 
-  // ----------------------------------------------------------- chefe
-  // canto superior direito, encostada na margem; o nome do chefe fica embaixo, alinhado à direita.
-  // A parte cheia fica presa na borda de fora e o dano "come" a barra a partir do lado do centro.
+  // Barra do chefe no canto superior direito com o nome embaixo; o dano esvazia a partir do centro.
   criarBarraChefe() {
     this.larguraCheia = HUD.larguraBarra - 4;
     this.barra = this.add.container(LARGURA - HUD.margem, HUD.linhaY).setAlpha(0);
@@ -150,13 +142,13 @@ export default class UIScene extends Phaser.Scene {
     this.barra.add([fundo, this.preenchimento, this.nomeChefe]);
   }
 
-  // nome e desc chegam como { pt, en } (ou texto simples)
+  // Mostra a barra do chefe e o nome/descrição dele entrando no centro ({ pt, en } ou texto).
   chefeEntrar(nome, desc) {
     this.dadosChefe = nome;
     this.nomeChefe.setText(tr(nome));
     this.preenchimento.setScale(1, 1);
     this.preenchimento.setFillStyle(0xff3d8b);
-    const t1 = this.add.text(LARGURA / 2, 123, tr(nome), { ...this.estilo(TEXTO.medio, '#ff7ab0'), fontStyle: 'bold', strokeThickness: 6 }).setOrigin(0.5);
+    const t1 = this.add.text(LARGURA / 2, 123, tr(nome), { ...this.estilo(TEXTO.medio, '#ff7ab0'), strokeThickness: 6 }).setOrigin(0.5);
     const t2 = this.add.text(LARGURA / 2, 155, tr(desc), this.estilo(TEXTO.pequeno, '#ffffff')).setOrigin(0.5);
     for (const txt of [t1, t2]) {
       txt.x -= 400;
@@ -166,8 +158,8 @@ export default class UIScene extends Phaser.Scene {
     this.tweens.add({ targets: this.barra, alpha: 1, delay: 1200, duration: 300 });
   }
 
+  // Vida do chefe (0 a 1); usa escala para a barra continuar presa na borda direita.
   atualizarBarra(r) {
-    // escala (e não largura) para a barra continuar presa na borda direita
     this.preenchimento.setScale(Math.max(0, r), 1);
     if (r <= 0.5) this.preenchimento.setFillStyle(0xffb000);
   }

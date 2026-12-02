@@ -1,19 +1,22 @@
 import Phaser from 'phaser';
+import { FASES } from '../config/levels.js';
 import { LARGURA, CHAO_Y, TILE, FONTE, TEXTO, PROF } from '../config/constants.js';
 import Cenario from '../objects/Cenario.js';
 import { criarTecla, criarMouse } from '../objects/Teclas.js';
 import { t } from '../i18n/idioma.js';
 
+// Menu inicial: título, chamada para começar e controles desenhados (no computador). Qualquer tecla,
+// clique ou toque começa um jogo novo; `?fase=N` no endereço começa direto na fase N (atalho de teste).
 export default class MenuScene extends Phaser.Scene {
   constructor() {
     super('Menu');
   }
 
   create() {
+    this.comecou = false;
     this.cenario = new Cenario(this);
     this.scrollFalso = 0;
 
-    // calçadão
     for (let x = 0; x < LARGURA; x += TILE) {
       this.add.image(x, CHAO_Y, 'tiles', 0).setOrigin(0).setDepth(PROF.tiles);
       this.add.image(x, CHAO_Y + TILE, 'tiles', 1).setOrigin(0).setDepth(PROF.tiles);
@@ -23,9 +26,8 @@ export default class MenuScene extends Phaser.Scene {
 
     const estilo = (tam, cor) => ({ fontFamily: FONTE, fontSize: `${tam}px`, color: cor });
 
-    // título com sombra
-    this.add.text(LARGURA / 2 + 3, 70, t('menu.titulo'), { ...estilo(TEXTO.grande, '#3a1450'), fontStyle: 'bold', align: 'center', lineSpacing: 8 }).setOrigin(0.5).setDepth(PROF.texto);
-    const titulo = this.add.text(LARGURA / 2, 67, t('menu.titulo'), { ...estilo(TEXTO.grande, '#ffe066'), fontStyle: 'bold', align: 'center', lineSpacing: 8 }).setOrigin(0.5).setDepth(PROF.texto);
+    this.add.text(LARGURA / 2 + 3, 70, t('menu.titulo'), { ...estilo(TEXTO.grande, '#3a1450'), align: 'center', lineSpacing: 0 }).setOrigin(0.5).setDepth(PROF.texto);
+    const titulo = this.add.text(LARGURA / 2, 67, t('menu.titulo'), { ...estilo(TEXTO.grande, '#ffe066'), align: 'center', lineSpacing: 0 }).setOrigin(0.5).setDepth(PROF.texto);
     titulo.setStroke('#ff3d8b', 5);
 
     this.add.text(LARGURA / 2, 146, t('menu.sub1'), estilo(TEXTO.pequeno, '#ffd1e3')).setOrigin(0.5).setDepth(PROF.texto);
@@ -43,27 +45,27 @@ export default class MenuScene extends Phaser.Scene {
       if (this.comecou) return;
       this.comecou = true;
       if (toque && this.scale.fullscreenAvailable && !this.scale.isFullscreen) {
-        // tela cheia, sem travar a orientação: dá para jogar em pé ou deitado
         try {
           this.scale.startFullscreen();
-        } catch (e) { /* alguns navegadores não deixam */ }
+        } catch {}
       }
       this.cameras.main.fadeOut(250, 43, 22, 84);
-      this.registry.set('dinheiroInicioFase', 0); // jogo novo: começa sem dinheiro
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Level', { fase: 0 }));
+      this.registry.set('dinheiroInicioFase', 0);
+      const pedida = Number(new URLSearchParams(window.location.search).get('fase'));
+      const fase = Number.isInteger(pedida) && pedida >= 1 && pedida <= FASES.length ? pedida - 1 : 0;
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Level', { fase }));
     };
-    // qualquer tecla, clique ou toque começa o jogo
     this.input.keyboard.once('keydown', comecar);
     this.input.once('pointerdown', comecar);
   }
 
-  // Controles do computador desenhados como teclas: cada grupo tem as teclas em cima e a ação embaixo.
-  // Um "teclado fantasma" aperta um grupo de cada vez, e apertar a tecla de verdade afunda o desenho.
+  // Controles do computador desenhados como teclas (teclas em cima, ação embaixo). Uma demonstração
+  // aperta um grupo de cada vez, e apertar a tecla de verdade afunda o desenho.
   criarControles(y) {
     const grupos = [
-      { chave: 'menu.andar', pecas: ['A', 'D', '/', '←', '→'], demo: [['A', 'D']] },
-      { chave: 'menu.pular', pecas: ['W', '/', '↑'], demo: [['W']] },
-      { chave: 'menu.atirar', pecas: ['MOUSE', '/', 'C'], demo: [['MOUSE'], ['MOUSE']] },
+      { chave: 'menu.andar', pecas: ['A', 'D', '/', '←', '→'], demo: [['A', 'D'], ['←', '→']] },
+      { chave: 'menu.pular', pecas: ['W', '/', '↑'], demo: [['W'], ['↑']] },
+      { chave: 'menu.atirar', pecas: ['MOUSE', '/', 'C'], demo: [['MOUSE'], ['C']] },
       { chave: 'menu.pausar', pecas: ['ESC'], demo: [['ESC']] },
     ];
     const ESPACO_PECA = 3;
@@ -71,7 +73,6 @@ export default class MenuScene extends Phaser.Scene {
     const estiloBarra = { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffd1e3' };
     this.pecas = {};
 
-    // monta cada grupo na origem para medir a largura e depois centraliza tudo
     for (const g of grupos) {
       g.container = this.add.container(0, y).setDepth(PROF.texto);
       let x = 0;
@@ -101,7 +102,6 @@ export default class MenuScene extends Phaser.Scene {
       x += g.largura + ESPACO_GRUPO;
     }
 
-    // demonstração: um grupo por vez, com o nome da ação aceso
     const passos = grupos.flatMap((g) => g.demo.map((teclas) => ({ g, teclas })));
     let i = 0;
     this.time.addEvent({
@@ -115,13 +115,13 @@ export default class MenuScene extends Phaser.Scene {
       },
     });
 
-    // apertar a tecla de verdade afunda a tecla desenhada
     const mapa = { A: 'A', D: 'D', LEFT: '←', RIGHT: '→', W: 'W', UP: '↑', C: 'C', ESC: 'ESC' };
     for (const [codigo, peca] of Object.entries(mapa)) {
       this.input.keyboard.on(`keydown-${codigo}`, () => this.pecas[peca].pressionar(160));
     }
   }
 
+  // Cenário rolando sozinho ao fundo.
   update(_, delta) {
     this.scrollFalso += delta * 0.03;
     this.cenario.atualizar(this.scrollFalso);

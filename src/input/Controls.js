@@ -1,12 +1,8 @@
-// Junta teclado, mouse e botões de toque num único estado.
-// Os botões de toque (UIScene) escrevem em `game.registry.get('toque')`.
-//
-// Teclado/mouse:  andar  A D  ou  ← →
-//                 pular  W  ou  ↑  (Espaço também funciona)
-//                 atirar botão esquerdo do mouse  ou  C  (J, X e K também funcionam)
+// Junta teclado, mouse e botões de toque (registry 'toque') num único estado de controle.
+// Andar: A D ou ← →. Pular: W, ↑ ou Espaço. Atirar: botão esquerdo do mouse, C, J, X ou K.
+// Toques na tela não atiram (no celular quem atira é o botão TIRO).
 export default class Controls {
   constructor(scene) {
-    this.scene = scene;
     this.teclas = scene.input.keyboard.addKeys('LEFT,RIGHT,UP,A,D,W,SPACE,C,J,X,K');
     if (!scene.registry.get('toque')) {
       scene.registry.set('toque', { esquerda: false, direita: false, pulo: false, tiro: false });
@@ -14,10 +10,8 @@ export default class Controls {
     this.toque = scene.registry.get('toque');
     this.puloAntes = false;
     this.puloApertou = false;
-
-    // tiro com o botão esquerdo do mouse (toques na tela são ignorados aqui: no celular
-    // quem atira é o botão TIRO). Cliques em botões da HUD, como o pause, não chegam aqui.
     this.mouseTiro = false;
+
     scene.input.on('pointerdown', (p) => {
       if (!p.wasTouch && p.leftButtonDown()) this.mouseTiro = true;
     });
@@ -27,7 +21,6 @@ export default class Controls {
     scene.input.on('pointerup', soltar);
     scene.input.on('pointerupoutside', soltar);
 
-    // ao voltar do pause, o botão do mouse pode ter sido solto enquanto a fase estava parada
     const aoRetomar = () => (this.mouseTiro = false);
     scene.events.on('resume', aoRetomar);
     scene.events.once('shutdown', () => scene.events.off('resume', aoRetomar));
@@ -50,7 +43,7 @@ export default class Controls {
     return this.mouseTiro || t.C.isDown || t.J.isDown || t.X.isDown || t.K.isDown || this.toque.tiro;
   }
 
-  // chamar uma vez por quadro, antes de ler `puloApertou`
+  // Detecta o aperto do pulo neste quadro (`puloApertou`); chamar uma vez por quadro antes de lê-lo.
   atualizar() {
     const agora = this.pulo;
     this.puloApertou = agora && !this.puloAntes;

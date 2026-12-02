@@ -1,13 +1,10 @@
-// Textos da interface nos dois idiomas do jogo (pt = português do Brasil, en = inglês).
-// Use `t('chave')` de `src/i18n/idioma.js` para ler. Textos de fase ficam em `levels.js`
-// e falas de chefe ficam no arquivo do chefe, sempre no formato { pt: '...', en: '...' }.
-
+// Textos da interface em pt (português do Brasil) e en (inglês), lidos com `t('chave')`.
 export const TEXTOS = {
   pt: {
     'boot.carregando': 'CARREGANDO...',
 
     'menu.titulo': 'DIA DO\nALUGUEL',
-    'menu.sub1': 'COBRE O ALUGUEL DOS 6 INQUILINOS',
+    'menu.sub1': 'COBRE O ALUGUEL DOS INQUILINOS',
     'menu.comecarToque': 'TOQUE PARA COMEÇAR',
     'menu.comecarTeclado': 'APERTE QUALQUER TECLA PARA COMEÇAR',
     'menu.andar': 'ANDAR',
@@ -16,7 +13,6 @@ export const TEXTOS = {
     'menu.pausar': 'PAUSAR',
 
     'hud.tiro': 'TIRO',
-    'hud.pulo': 'PULO',
 
     'fase.vida': '+1 HP',
     'fase.aluguelRecebido': 'ALUGUEL RECEBIDO!',
@@ -29,7 +25,16 @@ export const TEXTOS = {
     'pausa.dica': 'ESC VOLTA AO JOGO',
 
     'resultado.continua': 'CONTINUA...',
-    'resultado.devendo': 'OS OUTROS INQUILINOS AINDA ESTÃO DEVENDO.',
+    'resultado.gameOver': 'GAME OVER',
+    'resultado.gameOverSub': 'NUNCA CONSERTE A PIA\nDA VIZINHA.',
+    'resultado.refazerLuta': 'REFAZER A LUTA FINAL',
+    'escolha.pergunta': 'ME AJUDA A CONSERTAR\nMINHA PIA, GATINHO?',
+    'escolha.enfrentar': 'ENFRENTAR',
+    'escolha.pia': 'CONSERTAR A PIA',
+    'porao.bang': 'BANG!',
+    'resultado.fim': 'FIM',
+    'resultado.fimSub': 'ALUGUEL EM DIA!',
+    'resultado.devendo': 'A LUTA FINAL CHEGA EM BREVE.',
     'resultado.total': 'TOTAL ARRECADADO',
     'resultado.jogarDeNovo': 'JOGAR DE NOVO',
     'resultado.menu': 'MENU',
@@ -42,7 +47,7 @@ export const TEXTOS = {
     'boot.carregando': 'LOADING...',
 
     'menu.titulo': 'RENT\nDAY',
-    'menu.sub1': 'COLLECT THE RENT FROM ALL 6 TENANTS',
+    'menu.sub1': 'COLLECT THE RENT FROM THE TENANTS',
     'menu.comecarToque': 'TAP TO START',
     'menu.comecarTeclado': 'PRESS ANY KEY TO START',
     'menu.andar': 'MOVE',
@@ -51,7 +56,6 @@ export const TEXTOS = {
     'menu.pausar': 'PAUSE',
 
     'hud.tiro': 'SHOOT',
-    'hud.pulo': 'JUMP',
 
     'fase.vida': '+1 HP',
     'fase.aluguelRecebido': 'RENT COLLECTED!',
@@ -64,7 +68,16 @@ export const TEXTOS = {
     'pausa.dica': 'ESC TO RESUME',
 
     'resultado.continua': 'TO BE CONTINUED...',
-    'resultado.devendo': 'THE OTHER TENANTS STILL OWE YOU RENT.',
+    'resultado.gameOver': 'GAME OVER',
+    'resultado.gameOverSub': 'NEVER FIX THE\nNEIGHBOR\'S SINK.',
+    'resultado.refazerLuta': 'RETRY THE FINAL FIGHT',
+    'escolha.pergunta': 'CAN YOU HELP ME FIX\nMY SINK, CUTIE?',
+    'escolha.enfrentar': 'FIGHT HER',
+    'escolha.pia': 'FIX THE SINK',
+    'porao.bang': 'BANG!',
+    'resultado.fim': 'THE END',
+    'resultado.fimSub': 'RENT ALL PAID UP!',
+    'resultado.devendo': 'THE FINAL FIGHT IS COMING SOON.',
     'resultado.total': 'TOTAL COLLECTED',
     'resultado.jogarDeNovo': 'PLAY AGAIN',
     'resultado.menu': 'MENU',

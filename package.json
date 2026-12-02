@@ -1,7 +1,7 @@
 {
   "name": "dia-do-aluguel",
   "version": "0.1.0",
-  "description": "Minigame de plataforma para navegador: cobre o aluguel dos 6 inquilinos.",
+  "description": "Minigame de plataforma para navegador: cobre o aluguel dos inquilinos.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -9,7 +9,7 @@
     "arte": "python3 tools/gerar_arte.py"
   },
   "dependencies": {
-    "@fontsource/pixelify-sans": "^5.3.0",
+    "@fontsource/jersey-10": "^5.3.0",
     "phaser": "^4.2.1"
   },
   "devDependencies": {
