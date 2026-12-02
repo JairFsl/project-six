@@ -2,11 +2,12 @@ import Phaser from 'phaser';
 import { LARGURA, ALTURA, FONTE, TEXTO } from '../config/constants.js';
 import { t, alternarIdioma } from '../i18n/idioma.js';
 import { criarBotoes } from './botoesMenu.js';
+import { compartilhar } from './compartilhar.js';
 
-const OPCOES = ['pausa.continuar', 'pausa.reiniciar', 'pausa.idioma'];
+const OPCOES = ['pausa.continuar', 'pausa.reiniciar', 'pausa.idioma', 'compartilhar.botao'];
 const IDIOMA = 2;
 
-// Menu de pause por cima da fase parada: CONTINUAR, REINICIAR A FASE e IDIOMA.
+// Menu de pause por cima da fase parada: CONTINUAR, REINICIAR A FASE, IDIOMA e COMPARTILHAR.
 // Teclado: ↑ ↓ (ou W S) escolhem, Enter/Espaço confirmam, ← → (ou A D) trocam o idioma, ESC/P voltam.
 export default class PauseScene extends Phaser.Scene {
   constructor() {
@@ -24,7 +25,7 @@ export default class PauseScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.dica = this.add.text(LARGURA / 2, ALTURA - 40, '', estilo(TEXTO.pequeno, '#9a7aa8')).setOrigin(0.5);
 
-    const acoes = [() => this.continuar(), () => this.reiniciar(), () => alternarIdioma(this.game)];
+    const acoes = [() => this.continuar(), () => this.reiniciar(), () => alternarIdioma(this.game), () => compartilhar(this, LARGURA / 2, 128)];
     const itens = OPCOES.map((_, i) => ({ x: LARGURA / 2, y: 160 + i * 42, texto: '' }));
     this.menu = criarBotoes(this, itens, { ...estilo(TEXTO.pequeno, '#ffffff'), padding: { x: 11, y: 8 } }, (i) => acoes[i]());
     this.atualizarTextos();

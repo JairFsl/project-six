@@ -23,6 +23,11 @@ export const TEXTOS = {
     'pausa.reiniciar': 'REINICIAR A FASE',
     'pausa.idioma': 'IDIOMA: PORTUGUÊS',
     'pausa.dica': 'ESC VOLTA AO JOGO',
+    'compartilhar.botao': 'COMPARTILHAR',
+    'compartilhar.titulo': 'Dia do Aluguel',
+    'compartilhar.texto': 'Bora cobrar o aluguel? Joga o Dia do Aluguel!',
+    'compartilhar.copiado': 'LINK COPIADO!',
+    'compartilhar.falhou': 'COPIE O LINK:',
 
     'resultado.continua': 'CONTINUA...',
     'resultado.gameOver': 'GAME OVER',
@@ -66,6 +71,11 @@ export const TEXTOS = {
     'pausa.reiniciar': 'RESTART LEVEL',
     'pausa.idioma': 'LANGUAGE: ENGLISH',
     'pausa.dica': 'ESC TO RESUME',
+    'compartilhar.botao': 'SHARE',
+    'compartilhar.titulo': 'Rent Day',
+    'compartilhar.texto': 'Ready to collect the rent? Play Rent Day!',
+    'compartilhar.copiado': 'LINK COPIED!',
+    'compartilhar.falhou': 'COPY THE LINK:',
 
     'resultado.continua': 'TO BE CONTINUED...',
     'resultado.gameOver': 'GAME OVER',

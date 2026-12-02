@@ -6,6 +6,9 @@ export const TILE = 16;
 export const GRAVIDADE = 900;
 export const CHAO_Y = 320;
 
+// Endereço público do jogo (usado no botão COMPARTILHAR).
+export const SITE = 'https://diadoaluguel.pages.dev';
+
 // Fonte pixelada Jersey 10 (licença OFL): letras grossas e bem distintas, com acentos.
 export const FONTE = '"Jersey 10", monospace';
 

@@ -4,9 +4,10 @@ import { LARGURA, CHAO_Y, TILE, FONTE, TEXTO, PROF } from '../config/constants.j
 import Cenario from '../objects/Cenario.js';
 import { criarTecla, criarMouse } from '../objects/Teclas.js';
 import { t } from '../i18n/idioma.js';
+import { compartilhar } from './compartilhar.js';
 
-// Menu inicial: título, chamada para começar e controles desenhados (no computador). Qualquer tecla,
-// clique ou toque começa um jogo novo; `?fase=N` no endereço começa direto na fase N (atalho de teste).
+// Menu inicial: título, chamada para começar, controles desenhados (no computador) e o botão
+// COMPARTILHAR no canto. Qualquer tecla, clique ou toque fora do botão começa um jogo novo; `?fase=N` no endereço começa direto na fase N (atalho de teste).
 export default class MenuScene extends Phaser.Scene {
   constructor() {
     super('Menu');
@@ -55,8 +56,22 @@ export default class MenuScene extends Phaser.Scene {
       const fase = Number.isInteger(pedida) && pedida >= 1 && pedida <= FASES.length ? pedida - 1 : 0;
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Level', { fase }));
     };
+    const botao = this.criarBotaoCompartilhar();
     this.input.keyboard.once('keydown', comecar);
-    this.input.once('pointerdown', comecar);
+    this.input.on('pointerdown', (_, sobre) => !sobre.includes(botao) && comecar());
+  }
+
+  // Botão COMPARTILHAR no canto de cima à direita (rosa ao passar o mouse).
+  criarBotaoCompartilhar() {
+    const botao = this.add
+      .text(LARGURA - 12, 12, t('compartilhar.botao'), { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffffff', backgroundColor: '#3a1450', padding: { x: 10, y: 6 } })
+      .setOrigin(1, 0)
+      .setDepth(PROF.texto)
+      .setInteractive({ useHandCursor: true });
+    botao.on('pointerover', () => botao.setBackgroundColor('#ff3d8b'));
+    botao.on('pointerout', () => botao.setBackgroundColor('#3a1450'));
+    botao.on('pointerdown', () => compartilhar(this, LARGURA - 12 - botao.width / 2, 12 + botao.height + 14));
+    return botao;
   }
 
   // Controles do computador desenhados como teclas (teclas em cima, ação embaixo). Uma demonstração
