@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { LARGURA, ALTURA, FONTE, TEXTO, PROF } from '../config/constants.js';
-import { FASES } from '../config/levels.js';
-import { t, tr, formatarDinheiro } from '../i18n/idioma.js';
+import { t, formatarDinheiro } from '../i18n/idioma.js';
 
-// Tela por cima da fase: vitória (aluguel recebido) ou derrota.
+// Tela por cima da fase: "CONTINUA..." (venceu a última fase que existe) ou derrota.
+// Entre uma fase e outra não há tela: a próxima fase começa sozinha (LevelScene.irParaProximaFase).
 export default class ResultScene extends Phaser.Scene {
   constructor() {
     super('Result');
@@ -16,28 +16,13 @@ export default class ResultScene extends Phaser.Scene {
     this.add.rectangle(0, 0, LARGURA, ALTURA, 0x1a0d33, 0.78).setOrigin(0);
 
     let opcoes;
-    if (dados.venceu) {
-      this.add.text(LARGURA / 2, 61, t('resultado.venceu'), { ...estilo(TEXTO.medio, '#ffe066'), fontStyle: 'bold', stroke: '#ff3d8b', strokeThickness: 5 }).setOrigin(0.5);
-      const total = dados.aluguel + dados.dinheiro;
-      const linhas = [
-        [`${t('resultado.aluguel')} - ${tr(FASES[dados.fase].placaArena)}`, formatarDinheiro(dados.aluguel)],
-        [t('resultado.rua'), formatarDinheiro(dados.dinheiro)],
-        [t('resultado.tempo'), `${dados.tempo}s`],
-        [t('resultado.total'), formatarDinheiro(total)],
-      ];
-      linhas.forEach(([rotulo, valor], i) => {
-        const y = 112 + i * 21 + (i === 3 ? 8 : 0);
-        const cor = i === 3 ? '#ffe066' : '#ffd1e3';
-        this.add.text(LARGURA / 2 - 120, y, rotulo, estilo(TEXTO.pequeno, cor)).setOrigin(0, 0.5);
-        this.add.text(LARGURA / 2 + 120, y, valor, estilo(TEXTO.pequeno, cor)).setOrigin(1, 0.5);
-      });
-      this.add.rectangle(LARGURA / 2, 112 + 2 * 21 + 14, 240, 1, 0xffd1e3, 0.5);
-      const temProxima = dados.fase + 1 < FASES.length;
+    if (dados.continua) {
+      this.add.text(LARGURA / 2, 80, t('resultado.continua'), { ...estilo(TEXTO.medio, '#ffe066'), fontStyle: 'bold', stroke: '#ff3d8b', strokeThickness: 5 }).setOrigin(0.5);
+      this.add.text(LARGURA / 2, 128, t('resultado.devendo'), estilo(TEXTO.pequeno, '#ffd1e3')).setOrigin(0.5);
+      this.add.text(LARGURA / 2, 160, `${t('resultado.total')}: ${formatarDinheiro(dados.dinheiro)}`, estilo(TEXTO.pequeno, '#8be38b')).setOrigin(0.5);
       opcoes = [
-        temProxima
-          ? { texto: t('resultado.proxima'), acao: () => this.irPara('Level', { fase: dados.fase + 1 }) }
-          : { texto: t('resultado.emBreve'), acao: null },
-        { texto: t('resultado.jogarDeNovo'), acao: () => this.irPara('Level', { fase: dados.fase }) },
+        // jogar de novo = jogo novo, da fase 1 e sem dinheiro
+        { texto: t('resultado.jogarDeNovo'), acao: () => this.jogoNovo() },
         { texto: t('resultado.menu'), acao: () => this.irPara('Menu') },
       ];
     } else {
@@ -84,6 +69,11 @@ export default class ResultScene extends Phaser.Scene {
   selecionar(i) {
     this.sel = i;
     this.botoes.forEach((b, k) => b.o.acao && b.t.setBackgroundColor(k === i ? '#ff3d8b' : '#3a1450'));
+  }
+
+  jogoNovo() {
+    this.registry.set('dinheiroInicioFase', 0);
+    this.irPara('Level', { fase: 0 });
   }
 
   irPara(cena, dados = {}) {

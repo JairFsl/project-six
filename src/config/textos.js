@@ -19,7 +19,7 @@ export const TEXTOS = {
     'hud.pulo': 'PULO',
 
     'fase.vida': '+1 HP',
-    'fase.aluguelRecebido': 'ALUGUEL\nRECEBIDO!',
+    'fase.aluguelRecebido': 'ALUGUEL RECEBIDO!',
     'chefe.derrotado': 'TÁ BOM, TÁ BOM!\nTOMA ESSE ALUGUEL!',
 
     'pausa.titulo': 'PAUSADO',
@@ -28,13 +28,9 @@ export const TEXTOS = {
     'pausa.idioma': 'IDIOMA: PORTUGUÊS',
     'pausa.dica': 'ESC VOLTA AO JOGO',
 
-    'resultado.venceu': 'ALUGUEL RECEBIDO!',
-    'resultado.aluguel': 'ALUGUEL',
-    'resultado.rua': 'DINHEIRO NA RUA',
-    'resultado.tempo': 'TEMPO',
-    'resultado.total': 'TOTAL',
-    'resultado.proxima': 'PRÓXIMA FASE',
-    'resultado.emBreve': 'PRÓXIMA FASE: EM BREVE',
+    'resultado.continua': 'CONTINUA...',
+    'resultado.devendo': 'OS OUTROS INQUILINOS AINDA ESTÃO DEVENDO.',
+    'resultado.total': 'TOTAL ARRECADADO',
     'resultado.jogarDeNovo': 'JOGAR DE NOVO',
     'resultado.menu': 'MENU',
     'resultado.perdeu': 'O INQUILINO\nVENCEU...',
@@ -58,7 +54,7 @@ export const TEXTOS = {
     'hud.pulo': 'JUMP',
 
     'fase.vida': '+1 HP',
-    'fase.aluguelRecebido': 'RENT\nCOLLECTED!',
+    'fase.aluguelRecebido': 'RENT COLLECTED!',
     'chefe.derrotado': 'FINE, FINE!\nTAKE YOUR RENT!',
 
     'pausa.titulo': 'PAUSED',
@@ -67,13 +63,9 @@ export const TEXTOS = {
     'pausa.idioma': 'LANGUAGE: ENGLISH',
     'pausa.dica': 'ESC TO RESUME',
 
-    'resultado.venceu': 'RENT COLLECTED!',
-    'resultado.aluguel': 'RENT',
-    'resultado.rua': 'CASH ON THE STREET',
-    'resultado.tempo': 'TIME',
-    'resultado.total': 'TOTAL',
-    'resultado.proxima': 'NEXT LEVEL',
-    'resultado.emBreve': 'NEXT LEVEL: COMING SOON',
+    'resultado.continua': 'TO BE CONTINUED...',
+    'resultado.devendo': 'THE OTHER TENANTS STILL OWE YOU RENT.',
+    'resultado.total': 'TOTAL COLLECTED',
     'resultado.jogarDeNovo': 'PLAY AGAIN',
     'resultado.menu': 'MENU',
     'resultado.perdeu': 'THE TENANT\nWON...',

@@ -22,8 +22,17 @@ export default class BootScene extends Phaser.Scene {
     }
     this.load.spritesheet('protagonista', 'protagonista.png', { frameWidth: SPRITE_JOGADOR.largura, frameHeight: SPRITE_JOGADOR.altura });
     this.load.spritesheet('durval', 'durval.png', { frameWidth: 56, frameHeight: 60 });
+    this.load.spritesheet('neide', 'neide.png', { frameWidth: 72, frameHeight: 92 });
+    this.load.image('martelo', 'martelo.png');
+    this.load.spritesheet('bobe', 'bobe.png', { frameWidth: 10, frameHeight: 10 });
+    this.load.spritesheet('gato', 'gato.png', { frameWidth: 34, frameHeight: 24 });
+    this.load.spritesheet('gaivota', 'gaivota.png', { frameWidth: 32, frameHeight: 24 });
+    this.load.image('bola_praia', 'bola_praia.png');
     this.load.spritesheet('flamingo', 'flamingo.png', { frameWidth: SPRITE_FLAMINGO.largura, frameHeight: SPRITE_FLAMINGO.altura });
     this.load.spritesheet('tiles', 'tiles.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('tiles_areia', 'tiles_areia.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('guarda_sol', 'guarda_sol.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('haste_guarda_sol', 'haste_guarda_sol.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('suporte_toldo', 'suporte_toldo.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('dinheiro', 'dinheiro.png', { frameWidth: 12, frameHeight: 8 });
     this.load.spritesheet('coracao', 'coracao.png', { frameWidth: 10, frameHeight: 9 });
@@ -41,6 +50,9 @@ export default class BootScene extends Phaser.Scene {
     a.create({ key: 'p-pulo-cai', frames: [{ key: 'protagonista', frame: q.puloCai }] });
     a.create({ key: 'p-dano', frames: [{ key: 'protagonista', frame: q.dano }] });
     a.create({ key: 'durval-parado', frames: a.generateFrameNumbers('durval', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
+    a.create({ key: 'neide-parado', frames: a.generateFrameNumbers('neide', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
+    a.create({ key: 'gato-corre', frames: a.generateFrameNumbers('gato', { start: 0, end: 3 }), frameRate: 14, repeat: -1 });
+    a.create({ key: 'gaivota-voa', frames: a.generateFrameNumbers('gaivota', { start: 0, end: 3 }), frameRate: 10, repeat: -1 });
     a.create({ key: 'flamingo-anda', frames: a.generateFrameNumbers('flamingo', { start: 0, end: SPRITE_FLAMINGO.quadros - 1 }), frameRate: 6, repeat: -1 });
     a.create({ key: 'dinheiro-gira', frames: a.generateFrameNumbers('dinheiro', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
 

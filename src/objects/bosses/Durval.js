@@ -92,6 +92,7 @@ export default class Durval extends Boss {
     c.setAngularVelocity(vx > 0 ? 720 : -720);
     c.tipo = 'chinelo';
     c.quebraNoChao = true;
+    c.someAoAcertar = true;
   }
 
   coco() {

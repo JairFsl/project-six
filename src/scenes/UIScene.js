@@ -14,12 +14,14 @@ export default class UIScene extends Phaser.Scene {
     super('UI');
   }
 
-  create() {
+  // dados: { fase, vida, dinheiro } — estado inicial vindo da fase
+  create(dados = {}) {
     // canto superior esquerdo: barra de HP do jogador e, logo abaixo, o dinheiro
     this.criarBarraHP();
-    this.dinheiro = 0;
+    if (dados.vida !== undefined) this.atualizarHP(dados.vida);
+    this.dinheiro = dados.dinheiro ?? 0;
     this.textoDinheiro = this.add
-      .text(HUD.margem, HUD.linhaY + 9, formatarDinheiro(0), this.estilo(TEXTO.pequeno, '#8be38b'))
+      .text(HUD.margem, HUD.linhaY + 9, formatarDinheiro(this.dinheiro), this.estilo(TEXTO.pequeno, '#8be38b'))
       .setOrigin(0, 0);
 
     this.criarBarraChefe();
@@ -32,6 +34,7 @@ export default class UIScene extends Phaser.Scene {
         this.dinheiro = v;
         this.textoDinheiro.setText(formatarDinheiro(v));
       },
+      'hud:dinheiro-somar': (total, ms) => this.somarDinheiro(total, ms),
       'hud:aviso': (texto, ms) => this.aviso(texto, ms),
       'hud:chefe-entrar': (nome, desc) => this.chefeEntrar(nome, desc),
       'hud:chefe-vida': (r) => this.atualizarBarra(r),
@@ -87,6 +90,24 @@ export default class UIScene extends Phaser.Scene {
       }
     });
     this.hp = v;
+  }
+
+  // contador do dinheiro subindo até o novo total (aluguel recebido), com o texto pulsando
+  somarDinheiro(total, ms) {
+    const de = this.dinheiro;
+    this.dinheiro = total;
+    this.textoDinheiro.setColor('#ffe066');
+    this.tweens.addCounter({
+      from: de,
+      to: total,
+      duration: ms,
+      onUpdate: (tw) => this.textoDinheiro.setText(formatarDinheiro(Math.round(tw.getValue()))),
+      onComplete: () => {
+        this.textoDinheiro.setText(formatarDinheiro(total));
+        this.time.delayedCall(500, () => this.textoDinheiro.setColor('#8be38b'));
+      },
+    });
+    this.tweens.add({ targets: this.textoDinheiro, scale: 1.25, duration: 150, yoyo: true, repeat: Math.max(0, Math.floor(ms / 300) - 1) });
   }
 
   // ----------------------------------------------------------- avisos

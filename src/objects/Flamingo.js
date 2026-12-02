@@ -32,6 +32,8 @@ export default class Flamingo extends Phaser.Physics.Arcade.Sprite {
     const b = this.body;
     if (b.blocked.left) this.virar(1);
     else if (b.blocked.right) this.virar(-1);
+    // não entra na arena do chefe
+    if (this.scene.barradoPelaArena(this)) this.virar(-1);
 
     // vira antes de cair do chão
     if (b.blocked.down) {

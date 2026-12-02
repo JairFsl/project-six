@@ -27,6 +27,13 @@ export const HUD = {
 
 export const VALOR_NOTA = 50;    // quanto vale cada nota de dinheiro pega no caminho
 
+// Passagem de fase depois de pegar o saco do aluguel
+export const VITORIA = {
+  contarDinheiro: 900,   // ms do contador da HUD subindo com o valor do aluguel
+  sairAndando: 1100,     // ms até o jogador sair andando sozinho pela direita da arena
+  proximaFase: 2600,     // ms até a próxima fase começar sozinha (com ele entrando pela esquerda)
+};
+
 export const JOGADOR = {
   velocidade: 125,
   pulo: -380,            // velocidade vertical inicial do pulo (alcança ~5 tiles segurando o botão)
@@ -63,6 +70,23 @@ export const SPRITE_FLAMINGO = {
   altura: 44,
   corpo: { largura: 14, altura: 41, offsetX: 7, offsetY: 3 },
   quadros: 4,
+};
+
+// Inimigos do caminho (além do flamingo). Desenhos em tools/arte_inimigos.py.
+export const INIMIGOS = {
+  margemArena: 32,       // inimigos do caminho viram antes de chegar a esta distância da arena (px)
+  gaivota: {
+    vida: 2,
+    velocidade: 95,       // px/s voando na horizontal
+    alcance: 300,         // começa a atacar quando o jogador está a esta distância (px)
+    rasante: 220,         // distância horizontal (px) que o rasante leva para descer e subir de novo
+    alturaRasante: 38,    // no ponto mais baixo do rasante fica a esta altura do chão (altura do tiro)
+  },
+  bola: {
+    vida: 1,
+    velocidade: 85,       // px/s rolando em direção ao jogador
+    quique: -330,         // velocidade do quique (~60 px de altura)
+  },
 };
 
 export const PROF = {

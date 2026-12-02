@@ -49,6 +49,7 @@ export default class MenuScene extends Phaser.Scene {
         } catch (e) { /* alguns navegadores não deixam */ }
       }
       this.cameras.main.fadeOut(250, 43, 22, 84);
+      this.registry.set('dinheiroInicioFase', 0); // jogo novo: começa sem dinheiro
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Level', { fase: 0 }));
     };
     // qualquer tecla, clique ou toque começa o jogo

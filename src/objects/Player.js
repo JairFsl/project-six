@@ -24,6 +24,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.travadoAte = 0;
     this.morto = false;
     this.congelado = false;
+    this.andandoSozinho = 0; // 1 ou -1: anda sozinho nessa direção, sem controle (passagem de fase)
 
     this.ajustarCorpo();
 
@@ -52,6 +53,18 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
   atualizar(time, controles) {
     if (this.morto) return;
+
+    // passagem de fase: sai andando da arena ou entra andando na fase nova
+    if (this.andandoSozinho) {
+      this.direcao = this.andandoSozinho;
+      this.setFlipX(this.direcao < 0);
+      this.ajustarCorpo();
+      this.setVelocityX(this.direcao * JOGADOR.velocidade);
+      this.play('p-corre', true);
+      this.clarao.setVisible(false);
+      this.setAlpha(1);
+      return;
+    }
 
     if (this.congelado) {
       this.setVelocityX(0);

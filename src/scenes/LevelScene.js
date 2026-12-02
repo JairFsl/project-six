@@ -1,15 +1,18 @@
 import Phaser from 'phaser';
-import { ALTURA, LARGURA, TILE, JOGADOR, PROF, FONTE, TEXTO, VALOR_NOTA } from '../config/constants.js';
-import { FASES } from '../config/levels.js';
+import { ALTURA, LARGURA, TILE, JOGADOR, PROF, FONTE, TEXTO, VALOR_NOTA, VITORIA, INIMIGOS } from '../config/constants.js';
+import { FASES, CHAOS } from '../config/levels.js';
 import Controls from '../input/Controls.js';
 import Cenario from '../objects/Cenario.js';
 import Player from '../objects/Player.js';
 import Flamingo from '../objects/Flamingo.js';
+import Gaivota from '../objects/Gaivota.js';
+import BolaPraia from '../objects/BolaPraia.js';
 import Durval from '../objects/bosses/Durval.js';
+import Neide from '../objects/bosses/Neide.js';
 import { fumaca, textoFlutuante, piscarBranco } from '../objects/efeitos.js';
 import { t, tr, formatarDinheiro } from '../i18n/idioma.js';
 
-const CHEFES = { durval: Durval };
+const CHEFES = { durval: Durval, neide: Neide };
 
 export default class LevelScene extends Phaser.Scene {
   constructor() {
@@ -24,8 +27,12 @@ export default class LevelScene extends Phaser.Scene {
     this.colunas = this.mapa[0].length;
     this.arenaAtiva = false;
     this.acabou = false;
-    this.dinheiro = 0;
-    this.inicioTempo = 0;
+    // dinheiro acumulado: continua entre as fases (registry `dinheiroInicioFase`); ao morrer, a fase
+    // recomeça com o valor que o jogador tinha quando ela começou
+    this.dinheiro = this.registry.get('dinheiroInicioFase') ?? 0;
+    // HP: vem da fase anterior (com o +1 da vitória); recomeçar a fase (morte ou pause) volta cheio
+    this.vidaInicial = dados.vida ?? JOGADOR.hpMax;
+    this.chegando = !!dados.chegando; // veio da fase anterior: entra andando pela esquerda
     this.chefe = null;
     this.chefeAterrissou = false;
   }
@@ -51,6 +58,12 @@ export default class LevelScene extends Phaser.Scene {
     // jogador
     const inicio = this.inicioJogador;
     this.jogador = new Player(this, inicio.x, inicio.y);
+    this.jogador.vida = this.vidaInicial;
+    if (this.chegando) {
+      this.jogador.setCollideWorldBounds(false);
+      this.jogador.body.reset(-24, inicio.y);
+      this.jogador.andandoSozinho = 1;
+    }
     this.ultimoLugarSeguro = { x: inicio.x, y: inicio.y };
 
     // câmera
@@ -63,13 +76,11 @@ export default class LevelScene extends Phaser.Scene {
     this.criarColisoes();
 
     // HUD e botões de toque rodam numa cena separada, por cima
-    this.scene.launch('UI', { fase: this.dados });
-    this.game.events.emit('hud:vida', this.jogador.vida);
-    this.game.events.emit('hud:dinheiro', this.dinheiro);
+    // a HUD só termina de abrir no próximo quadro: o estado inicial vai junto, não por evento
+    this.scene.launch('UI', { fase: this.dados, vida: this.jogador.vida, dinheiro: this.dinheiro });
 
     this.time.delayedCall(350, () =>
       this.game.events.emit('hud:aviso', `${tr(this.dados.nome)}\n${tr(this.dados.titulo)}`, 1800));
-    this.inicioTempo = this.time.now;
 
     // pause: teclas ESC/P ou o botão no topo da HUD (evento `jogo:pausar`)
     this.input.keyboard.on('keydown-ESC', () => this.pausar());
@@ -127,12 +138,14 @@ export default class LevelScene extends Phaser.Scene {
 
         switch (c) {
           case '#': {
-            const topo = this.celula(col, lin - 1) !== '#';
-            this.add.image(x, y, 'tiles', topo ? 0 : 1).setOrigin(0).setDepth(PROF.tiles);
+            const chao = CHAOS[this.dados.chao ?? 'calcadao'];
+            const quadros = this.celula(col, lin - 1) !== '#' ? chao.topo : chao.meio;
+            const quadro = quadros[(col * 7 + lin * 3) % quadros.length]; // variação fixa por posição
+            this.add.image(x, y, chao.textura, quadro).setOrigin(0).setDepth(PROF.tiles);
             break;
           }
           case '=': {
-            this.add.image(x, y, 'toldo').setOrigin(0).setDepth(PROF.tiles);
+            // o desenho (toldo ou guarda-sol) é feito por trecho em desenharPlataformas()
             const z = this.add.zone(x + TILE / 2, y + 3, TILE, 6);
             this.plataformas.add(z);
             break;
@@ -146,7 +159,13 @@ export default class LevelScene extends Phaser.Scene {
             break;
           }
           case 'F':
-            this.inimigos.add(new Flamingo(this, x + TILE / 2, y + TILE));
+            this.adicionarInimigo(new Flamingo(this, x + TILE / 2, y + TILE));
+            break;
+          case 'G':
+            this.adicionarInimigo(new Gaivota(this, x + TILE / 2, y + TILE / 2));
+            break;
+          case 'O':
+            this.adicionarInimigo(new BolaPraia(this, x + TILE / 2, y + TILE / 2));
             break;
           case 'P':
             this.inicioJogador = { x: x + TILE / 2, y: y + TILE };
@@ -163,7 +182,7 @@ export default class LevelScene extends Phaser.Scene {
     // o chão "principal" é a linha mais baixa com topo de calçadão
     this.chaoY = this.linhaDoChao() * TILE;
     this.desenharAgua();
-    this.criarSuportesDosToldos();
+    this.desenharPlataformas();
     this.arenaX1 = this.colunas * TILE;
 
     // placa na entrada da arena
@@ -177,6 +196,20 @@ export default class LevelScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setDepth(PROF.tiles);
     }
+  }
+
+  // o grupo de física reseta gravidade/velocidade ao receber o inimigo; por isso o ajuste vem depois
+  adicionarInimigo(inimigo) {
+    this.inimigos.add(inimigo);
+    inimigo.prepararCorpo?.();
+    return inimigo;
+  }
+
+  // Inimigos do caminho não entram na arena do chefe: indo para a direita, viram de volta quando a
+  // borda do desenho chega a INIMIGOS.margemArena da entrada (regra única para todos os tipos).
+  barradoPelaArena(inimigo) {
+    return !!this.arenaX0 && inimigo.direcao > 0
+      && inimigo.x + inimigo.displayWidth / 2 >= this.arenaX0 - INIMIGOS.margemArena;
   }
 
   // canal de água nos buracos do chão (deixa claro que é perigo)
@@ -196,26 +229,36 @@ export default class LevelScene extends Phaser.Scene {
   // chão firme dos dois lados (longe da beirada) e um pouco acima, para cair de volta no chão.
   pontoDeRetorno(direcaoDaQueda) {
     const { x, y } = this.ultimoLugarSeguro;
-    const lin = Math.round(y / TILE);                  // linha do chão (ou toldo) em que ele pisava
     const margem = JOGADOR.retornoMargem;
-    const firme = (px) => {
+    const firme = (px, lin) => {
       for (let cx = px - margem; cx <= px + margem; cx += TILE / 2) {
         if (!this.ehChao(Math.floor(cx / TILE), lin)) return false;
       }
       return true;
     };
     // procura primeiro para trás (longe do buraco) e depois para a frente
-    for (let d = 0; d <= TILE * 12; d += 4) {
-      for (const lado of [-direcaoDaQueda, direcaoDaQueda]) {
-        const px = x + d * lado;
-        if (firme(px)) return { x: px, y: lin * TILE - JOGADOR.retornoAltura };
+    const procurar = (lin, alcance) => {
+      for (let d = 0; d <= alcance; d += 4) {
+        for (const lado of [-direcaoDaQueda, direcaoDaQueda]) {
+          const px = x + d * lado;
+          if (firme(px, lin)) return { x: px, y: lin * TILE - JOGADOR.retornoAltura };
+        }
       }
-    }
-    return { x: this.inicioJogador.x, y: this.inicioJogador.y - JOGADOR.retornoAltura };
+      return null;
+    };
+    // 1) na altura em que ele pisava (chão ou toldo largo); 2) no chão principal, perto de onde caiu
+    // (um toldo pequeno em cima de um buraco não tem espaço firme suficiente)
+    return procurar(Math.round(y / TILE), TILE * 12)
+      ?? procurar(this.linhaDoChao(), this.colunas * TILE)
+      ?? { x: this.inicioJogador.x, y: this.inicioJogador.y - JOGADOR.retornoAltura };
   }
 
-  // Postes de ferro embaixo das duas pontas de cada toldo, até o chão. Só visuais: sem corpo de física.
-  criarSuportesDosToldos() {
+  // Desenha cada trecho contínuo de `=` conforme o tipo de plataforma da fase (só visual: a
+  // colisão são as zonas criadas no mapa). Toldo: listras + postes de ferro nas duas pontas.
+  // Guarda-sol: copa em peças (ponta, meio, ponta) com cor alternando + haste única no centro.
+  desenharPlataformas() {
+    const guardaSol = this.dados.plataforma === 'guardaSol';
+    let n = 0; // quantos guarda-sóis já foram desenhados (para alternar as cores)
     for (let lin = 0; lin < this.linhas; lin++) {
       let col = 0;
       while (col < this.colunas) {
@@ -225,27 +268,53 @@ export default class LevelScene extends Phaser.Scene {
         }
         const inicio = col;
         while (this.celula(col, lin) === '=') col += 1;
-        for (const c of new Set([inicio, col - 1])) this.criarSuporte(c, lin);
+        const fim = col - 1;
+        if (guardaSol) {
+          this.criarGuardaSol(inicio, fim, lin, n % 3);
+          n += 1;
+        } else {
+          for (let c = inicio; c <= fim; c++) this.add.image(c * TILE, lin * TILE, 'toldo').setOrigin(0).setDepth(PROF.tiles);
+          for (const c of new Set([inicio, fim])) this.criarSuporte(c, lin);
+        }
       }
     }
+  }
+
+  // topo do chão firme embaixo da coluna; sem chão (buraco) desce até sumir na água
+  chaoAbaixo(col, lin) {
+    for (let l = lin + 1; l < this.linhas; l++) {
+      if (this.ehChao(col, l)) return l * TILE;
+    }
+    return ALTURA + TILE;
   }
 
   // quadros da folha suporte_toldo: 0 topo (mão-francesa), 1 poste, 2 base no chão
   criarSuporte(col, lin) {
     const x = col * TILE;
     const topo = lin * TILE + 9; // logo abaixo da franja do toldo
-    let chaoY = ALTURA + TILE;  // sem chão embaixo: o poste desce até sumir na água
-    for (let l = lin + 1; l < this.linhas; l++) {
-      if (this.ehChao(col, l)) {
-        chaoY = l * TILE;
-        break;
-      }
-    }
+    const chaoY = this.chaoAbaixo(col, lin);
     const peca = (y, quadro) => this.add.image(x, y, 'suporte_toldo', quadro).setOrigin(0).setDepth(PROF.suportes);
     peca(topo, 0);
     for (let y = topo + TILE; y < chaoY - TILE * 2; y += TILE) peca(y, 1);
     peca(chaoY - TILE * 2, 1);
     peca(chaoY - TILE, 2);
+  }
+
+  // folha guarda_sol: quadro = cor * 3 + (0 ponta esq, 1 meio, 2 ponta dir)
+  // folha haste_guarda_sol: 0 topo (encaixe na copa), 1 meio, 2 base fincada na areia
+  criarGuardaSol(inicio, fim, lin, cor) {
+    const centro = ((inicio + fim + 1) * TILE) / 2;
+    const x = centro - TILE / 2;               // a haste tem 2 px bem no meio do quadro
+    const topo = lin * TILE + 8;               // logo abaixo da copa
+    const chaoY = this.chaoAbaixo(Math.floor((centro - 1) / TILE), lin);
+    const haste = (y, quadro) => this.add.image(x, y, 'haste_guarda_sol', quadro).setOrigin(0).setDepth(PROF.suportes);
+    haste(topo, 0);
+    for (let y = topo + TILE; y < chaoY - TILE; y += TILE) haste(y, 1);
+    if (chaoY <= ALTURA) haste(chaoY - TILE, 2);
+    for (let c = inicio; c <= fim; c++) {
+      const lado = c === inicio ? 0 : c === fim ? 2 : 1;
+      this.add.image(c * TILE, lin * TILE, 'guarda_sol', cor * 3 + lado).setOrigin(0).setDepth(PROF.tiles);
+    }
   }
 
   linhaDoChao() {
@@ -272,8 +341,10 @@ export default class LevelScene extends Phaser.Scene {
     const j = this.jogador;
     this.physics.add.collider(j, this.solidos);
     this.physics.add.collider(j, this.plataformas, null, (jog, plat) => this.passaPorCima(jog, plat));
-    this.physics.add.collider(this.inimigos, this.solidos);
-    this.physics.add.collider(this.inimigos, this.plataformas);
+    // inimigos que voam (gaivota) atravessam chão e toldos
+    const pisa = (inim) => !inim.voa;
+    this.physics.add.collider(this.inimigos, this.solidos, null, pisa);
+    this.physics.add.collider(this.inimigos, this.plataformas, null, pisa);
 
     this.physics.add.overlap(j, this.notas, (_, n) => {
       n.destroy();
@@ -289,7 +360,8 @@ export default class LevelScene extends Phaser.Scene {
     });
     this.physics.add.overlap(j, this.inimigos, (_, inim) => this.machucar(inim.x));
     this.physics.add.overlap(j, this.projeteis, (_, p) => {
-      if (this.machucar(p.x) && p.tipo === 'chinelo') p.destroy();
+      // projéteis com `someAoAcertar` (chinelo, martelo, bobe) somem ao acertar; coco, onda e gato seguem
+      if (this.machucar(p.x) && p.someAoAcertar) p.destroy();
     });
 
     // balas
@@ -368,7 +440,13 @@ export default class LevelScene extends Phaser.Scene {
     this.physics.add.existing(parede, true);
     this.physics.add.collider(this.jogador, parede);
 
-    cam.pan(this.arenaX0 + LARGURA / 2, ALTURA / 2, 600, 'Sine.easeInOut', false, (_, p) => p === 1 && travar());
+    // ao travar a câmera, os inimigos do caminho que sobraram (fora da tela, atrás da parede) somem:
+    // assim nenhum deles aparece durante a luta
+    cam.pan(this.arenaX0 + LARGURA / 2, ALTURA / 2, 600, 'Sine.easeInOut', false, (_, p) => {
+      if (p !== 1) return;
+      travar();
+      this.inimigos.clear(true, true);
+    });
 
     // o chefe cai do céu
     this.time.delayedCall(700, () => {
@@ -420,17 +498,37 @@ export default class LevelScene extends Phaser.Scene {
     this.jogador.congelado = true;
     this.jogador.invencivelAte = Infinity;
     this.jogador.setAlpha(1);
-    this.game.events.emit('hud:aviso', t('fase.aluguelRecebido'), 1600);
-    this.time.delayedCall(1800, () => {
-      this.scene.pause();
-      this.scene.launch('Result', {
-        venceu: true,
-        fase: this.indiceFase,
-        dinheiro: this.dinheiro,
-        aluguel: this.dados.aluguel,
-        tempo: Math.round((this.time.now - this.inicioTempo) / 1000),
-      });
+    // prêmio pelo chefe: +1 de HP (até o máximo), que segue para a próxima fase
+    if (this.jogador.vida < JOGADOR.hpMax) {
+      this.jogador.curar();
+      this.game.events.emit('hud:vida', this.jogador.vida);
+      textoFlutuante(this, this.jogador.x, this.jogador.y - 56, t('fase.vida'), '#40e0d0');
+    }
+    const aluguel = this.dados.aluguel;
+    this.game.events.emit('hud:aviso', `${t('fase.aluguelRecebido')}\n+${formatarDinheiro(aluguel)}`, VITORIA.proximaFase - 600);
+    // o aluguel entra no contador da HUD subindo aos poucos
+    this.game.events.emit('hud:dinheiro-somar', this.dinheiro + aluguel, VITORIA.contarDinheiro);
+    this.dinheiro += aluguel;
+    // segue viagem: depois do aviso ele sai andando pela direita da arena
+    this.time.delayedCall(VITORIA.sairAndando, () => {
+      this.jogador.setCollideWorldBounds(false);
+      this.jogador.andandoSozinho = 1;
     });
+    this.time.delayedCall(VITORIA.proximaFase, () => this.irParaProximaFase());
+  }
+
+  // Próxima fase começa sozinha, levando o dinheiro; se for a última que existe, tela "CONTINUA..."
+  irParaProximaFase() {
+    this.registry.set('dinheiroInicioFase', this.dinheiro);
+    const proxima = this.indiceFase + 1;
+    if (proxima < FASES.length) {
+      const cam = this.cameras.main;
+      cam.fadeOut(400, 43, 22, 84);
+      cam.once('camerafadeoutcomplete', () => this.scene.restart({ fase: proxima, vida: this.jogador.vida, chegando: true }));
+    } else {
+      this.scene.pause();
+      this.scene.launch('Result', { continua: true, fase: this.indiceFase, dinheiro: this.dinheiro });
+    }
   }
 
   perder() {
@@ -465,6 +563,13 @@ export default class LevelScene extends Phaser.Scene {
 
     const j = this.jogador;
     if (j.morto || this.acabou) return;
+
+    // terminou de entrar andando na fase: devolve o controle
+    if (this.chegando && j.x >= this.inicioJogador.x) {
+      this.chegando = false;
+      j.andandoSozinho = 0;
+      j.setCollideWorldBounds(true);
+    }
 
     // lembra o último lugar firme para voltar depois de cair num buraco
     if (j.noChao) this.ultimoLugarSeguro = { x: j.x, y: j.y };
