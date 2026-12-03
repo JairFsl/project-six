@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ALTURA, LARGURA, TILE, JOGADOR, PROF, FONTE, TEXTO, VALOR_NOTA, VITORIA, INIMIGOS, CARROS, COR_CARRO_FUNDO, SPRITE_JOGADOR, MAPA } from '../config/constants.js';
+import { ALTURA, LARGURA, TILE, JOGADOR, PROF, FONTE, TEXTO, VALOR_NOTA, VITORIA, INIMIGOS, CARROS, COR_CARRO_FUNDO, SPRITE_JOGADOR, MAPA, CHEFE } from '../config/constants.js';
 import { FASES, CHAOS } from '../config/levels.js';
 import Controls from '../input/Controls.js';
 import Cenario from '../objects/Cenario.js';
@@ -539,7 +539,7 @@ export default class LevelScene extends Phaser.Scene {
         const bala = a === this.chefe ? b2 : a;
         if (!this.chefe.ativo) return;
         this.sumirBala(bala, true);
-        this.chefe.levarTiro(1);
+        this.chefe.levarTiro(CHEFE.danoTiro);
       });
     });
   }
@@ -690,16 +690,16 @@ export default class LevelScene extends Phaser.Scene {
     j.setAlpha(1);
   }
 
-  // Pegou o saco: +1 de HP, aviso do aluguel com o contador subindo e, depois, a próxima fase
+  // Pegou o saco: HP cheio, aviso do aluguel com o contador subindo e, depois, a próxima fase
   // (ou o abraço final, no fim do jogo).
   vencer() {
     this.acabou = true;
     this.travarJogador();
     const j = this.jogador;
     if (j.vida < JOGADOR.hpMax) {
-      j.curar();
+      j.curar(JOGADOR.hpMax);
       this.game.events.emit('hud:vida', j.vida);
-      textoFlutuante(this, j.x, j.y - 56, t('fase.vida'), '#40e0d0');
+      textoFlutuante(this, j.x, j.y - 56, t('fase.vidaCheia'), '#40e0d0');
     }
     const aluguel = this.dados.aluguel;
     this.game.events.emit('hud:aviso', `${t('fase.aluguelRecebido')}\n+${formatarDinheiro(aluguel)}`, VITORIA.proximaFase - 600);

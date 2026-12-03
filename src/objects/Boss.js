@@ -105,11 +105,15 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
-  // Projétil lançado de (x0, y0) em arco (com a gravidade) até cair em (alvoX, alvoY) após `tempoVoo` s.
+  // Projétil lançado de (x0, y0) em arco até cair em (alvoX, alvoY) após `tempoVoo` s, deixado mais
+  // lento e com gravidade mais leve por CHEFE.arremesso (para dar tempo de desviar).
   lancarEmArco(textura, x0, y0, alvoX, alvoY, tempoVoo) {
+    const t = tempoVoo * CHEFE.arremesso.tempo;
+    const g = GRAVIDADE * CHEFE.arremesso.gravidade;
     const p = this.scene.projeteis.create(x0, y0, textura);
     p.setDepth(PROF.projeteis);
-    p.setVelocity((alvoX - x0) / tempoVoo, (alvoY - y0 - 0.5 * GRAVIDADE * tempoVoo * tempoVoo) / tempoVoo);
+    p.body.setGravityY(g - GRAVIDADE);
+    p.setVelocity((alvoX - x0) / t, (alvoY - y0 - 0.5 * g * t * t) / t);
     return p;
   }
 
@@ -134,10 +138,12 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
   }
 
   // Chuva de `qtd` objetos do alto: um sempre em cima do jogador e o resto espalhado com espaço
-  // para desviar. Cada um tem sombra de aviso por `aviso` ms; `criar(x)` solta o objeto.
+  // para desviar. Cada um tem sombra de aviso por `aviso` ms (+ CHEFE.chuva.avisoExtra); `criar(x)`
+  // cria o objeto e a queda (velocidade e gravidade) vem de CHEFE.chuva.
   // Devolve quanto tempo a chuva leva (para terminar o ataque).
-  chuva(qtd, aviso, larguraSombra, criar) {
+  chuva(qtd, avisoBase, larguraSombra, criar) {
     const cena = this.scene;
+    const aviso = avisoBase + CHEFE.chuva.avisoExtra;
     const lugares = [this.alvoNaArena(0, 16)];
     for (let tent = 0; lugares.length < qtd && tent < 60; tent++) {
       const x = Phaser.Math.Between(cena.arenaX0 + 20, cena.arenaX1 - 20);
@@ -146,10 +152,15 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     lugares.forEach((x, i) => {
       this.agendar(i * CHEFE.chuva.intervalo, () => {
         const sombra = this.criarSombra(x, larguraSombra, aviso);
-        this.agendar(aviso, () => criar(x).once('destroy', () => sombra.destroy()));
+        this.agendar(aviso, () => {
+          const obj = criar(x);
+          obj.body.setGravityY(GRAVIDADE * (CHEFE.chuva.gravidade - 1));
+          obj.setVelocityY(CHEFE.chuva.queda);
+          obj.once('destroy', () => sombra.destroy());
+        });
       });
     });
-    return aviso + qtd * CHEFE.chuva.intervalo + 200;
+    return aviso + qtd * CHEFE.chuva.intervalo + 600; // + tempo da queda dos últimos
   }
 
   // Leva `dano` de um tiro; na metade da vida entra na fase 2 e, zerada, morre.

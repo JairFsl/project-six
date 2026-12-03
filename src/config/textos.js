@@ -15,6 +15,7 @@ export const TEXTOS = {
     'hud.tiro': 'TIRO',
 
     'fase.vida': '+1 HP',
+    'fase.vidaCheia': 'HP CHEIO!',
     'fase.aluguelRecebido': 'ALUGUEL RECEBIDO!',
     'chefe.derrotado': 'TÁ BOM, TÁ BOM!\nTOMA ESSE ALUGUEL!',
 
@@ -63,6 +64,7 @@ export const TEXTOS = {
     'hud.tiro': 'SHOOT',
 
     'fase.vida': '+1 HP',
+    'fase.vidaCheia': 'FULL HP!',
     'fase.aluguelRecebido': 'RENT COLLECTED!',
     'chefe.derrotado': 'FINE, FINE!\nTAKE YOUR RENT!',
 

@@ -146,13 +146,18 @@ export const MAPA = {
   corMarola: 0x7ff0e6,
 };
 
-// Chefes: vida e pausa entre ataques (ms) normal e bravo (fase2). Chuva de objetos: distância
-// mínima entre os lugares onde caem (px) e intervalo entre eles (ms).
+// Chefes: danoTiro = dano de cada tiro do jogador; vida e pausa entre ataques (ms) normal e bravo
+// (fase2). arremesso: objetos lançados em arco voam `tempo` vezes mais devagar, com `gravidade`
+// (fração da gravidade do mundo) para o arco não subir demais. chuva: distância mínima entre os
+// lugares onde caem (px), intervalo entre eles (ms), aviso extra da sombra (ms), velocidade inicial
+// da queda (px/s) e gravidade da queda (fração da gravidade do mundo).
 export const CHEFE = {
-  durval: { vida: 80, pausas: { fase1: 850, fase2: 520 } },
-  neide: { vida: 90, pausas: { fase1: 820, fase2: 480 } },
-  candy: { vida: 100, pausas: { fase1: 820, fase2: 480 } },
-  chuva: { espaco: 56, intervalo: 120 },
+  danoTiro: 1.25,
+  durval: { vida: 80, pausas: { fase1: 1000, fase2: 640 } },
+  neide: { vida: 90, pausas: { fase1: 960, fase2: 600 } },
+  candy: { vida: 100, pausas: { fase1: 960, fase2: 600 } },
+  arremesso: { tempo: 1.3, gravidade: 0.6 },
+  chuva: { espaco: 56, intervalo: 170, avisoExtra: 200, queda: 110, gravidade: 0.5 },
 };
 
 // Presidiária do fim do jogo: velocidade correndo (px/s), preparo do chute e tempo até comemorar (ms).

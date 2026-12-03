@@ -67,7 +67,6 @@ export default class Neide extends Boss {
       const b = this.scene.projeteis.create(x, -12, 'bobe', Phaser.Math.Between(0, 2));
       b.setDepth(PROF.projeteis);
       b.body.setSize(8, 8);
-      b.setVelocityY(220);
       b.setAngularVelocity(Phaser.Math.Between(-300, 300));
       b.tipo = 'bobe';
       b.quebraNoChao = true;

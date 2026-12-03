@@ -120,8 +120,9 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
-  curar() {
-    this.vida = Math.min(JOGADOR.hpMax, this.vida + 1);
+  // Recupera `qtd` segmentos de HP (sem passar do máximo).
+  curar(qtd = 1) {
+    this.vida = Math.min(JOGADOR.hpMax, this.vida + qtd);
   }
 
   // Derrota: pula para cima girando e cai atravessando o chão.

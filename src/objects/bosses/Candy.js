@@ -72,7 +72,6 @@ export default class Candy extends Boss {
       const f = this.scene.projeteis.create(x, -14, 'celular');
       f.setDepth(PROF.projeteis);
       f.body.setSize(10, 14);
-      f.setVelocityY(230);
       f.setAngularVelocity(Phaser.Math.Between(-240, 240));
       f.tipo = 'celular';
       f.quebraNoChao = true;
