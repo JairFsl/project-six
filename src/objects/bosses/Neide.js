@@ -90,7 +90,7 @@ export default class Neide extends Boss {
       g.body.allowGravity = false;
       g.body.setSize(24, 12).setOffset(5, 10);
       g.setFlipX(dir > 0);
-      g.setVelocityX(dir * 230);
+      g.setVelocityX(dir * 230 * CHEFE.velocidadeChao);
       g.play('gato-corre');
       g.tipo = 'gato';
       fumaca(cena, g.x, g.y - 4, 4);

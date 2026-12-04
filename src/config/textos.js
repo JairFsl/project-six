@@ -11,6 +11,7 @@ export const TEXTOS = {
     'menu.pular': 'PULAR',
     'menu.atirar': 'ATIRAR',
     'menu.pausar': 'PAUSAR',
+    'menu.dicaPaisagem': 'VIRE O CELULAR PARA UMA MELHOR EXPERIÊNCIA',
 
     'hud.tiro': 'TIRO',
 
@@ -60,6 +61,7 @@ export const TEXTOS = {
     'menu.pular': 'JUMP',
     'menu.atirar': 'SHOOT',
     'menu.pausar': 'PAUSE',
+    'menu.dicaPaisagem': 'TURN YOUR PHONE FOR A BETTER EXPERIENCE',
 
     'hud.tiro': 'SHOOT',
 

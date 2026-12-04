@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SITE, FONTE, TEXTO, PROF, LARGURA } from '../config/constants.js';
+import { SITE, FONTE, TEXTO, PROF } from '../config/constants.js';
 import { t } from '../i18n/idioma.js';
 
 // Compartilha o link do jogo. No celular abre a janela de compartilhar do aparelho (Web Share API);
@@ -23,6 +23,6 @@ export async function compartilhar(cena, x, y) {
     .text(x, y, aviso, { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#8be38b', stroke: '#2b1654', strokeThickness: 4 })
     .setOrigin(0.5)
     .setDepth(PROF.texto + 1);
-  txt.x = Phaser.Math.Clamp(x, txt.width / 2 + 8, LARGURA - txt.width / 2 - 8);
+  txt.x = Phaser.Math.Clamp(x, txt.width / 2 + 8, cena.scale.width - txt.width / 2 - 8);
   cena.tweens.add({ targets: txt, alpha: 0, delay: 1500, duration: 400, onComplete: () => txt.destroy() });
 }

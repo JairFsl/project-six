@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { LARGURA, ALTURA, FONTE, TEXTO, PROF, CENAS } from '../config/constants.js';
+import { ALTURA, FONTE, TEXTO, PROF, CENAS } from '../config/constants.js';
 import { t } from '../i18n/idioma.js';
 import { criarBotoes } from './botoesMenu.js';
+import { aoMudarLargura } from './tela.js';
 
 const OPCOES = [
   { chave: 'escolha.enfrentar', valor: 'enfrentar' },
@@ -18,14 +19,16 @@ export default class EscolhaScene extends Phaser.Scene {
 
   create() {
     this.abertoEm = this.time.now;
-    this.add.rectangle(0, 0, LARGURA, ALTURA, 0x1a0d33, 0.45).setOrigin(0);
+    const meio = this.scale.width / 2;
+    aoMudarLargura(this, () => this.scene.restart());
+    this.add.rectangle(0, 0, this.scale.width, ALTURA, 0x1a0d33, 0.45).setOrigin(0);
     const estilo = { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffffff', align: 'center' };
     this.add
-      .text(LARGURA / 2, ALTURA / 2 - 20, t('escolha.pergunta'), { ...estilo, color: '#3a1450', backgroundColor: '#ffffff', padding: { x: 10, y: 8 }, lineSpacing: 6 })
+      .text(meio, ALTURA / 2 - 20, t('escolha.pergunta'), { ...estilo, color: '#3a1450', backgroundColor: '#ffffff', padding: { x: 10, y: 8 }, lineSpacing: 6 })
       .setOrigin(0.5)
       .setDepth(PROF.texto);
 
-    const itens = OPCOES.map((o, i) => ({ x: LARGURA / 2 + (i === 0 ? -100 : 100), y: ALTURA / 2 + 44, texto: t(o.chave) }));
+    const itens = OPCOES.map((o, i) => ({ x: meio + (i === 0 ? -100 : 100), y: ALTURA / 2 + 44, texto: t(o.chave) }));
     this.botoes = criarBotoes(this, itens, { ...estilo, padding: { x: 14, y: 10 } }, (i) => this.escolher(i));
 
     const k = this.input.keyboard;

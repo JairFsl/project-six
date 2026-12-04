@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PROF, LARGURA, INIMIGOS } from '../config/constants.js';
+import { PROF, INIMIGOS } from '../config/constants.js';
 import { piscarBranco, fumaca } from './efeitos.js';
 
 const CFG = INIMIGOS.gaivota;
@@ -31,7 +31,7 @@ export default class Gaivota extends Phaser.Physics.Arcade.Sprite {
 
   get naTela() {
     const cam = this.scene.cameras.main;
-    return Math.abs(this.x - (cam.scrollX + LARGURA / 2)) < LARGURA / 2 + 40;
+    return Math.abs(this.x - (cam.scrollX + cam.width / 2)) < cam.width / 2 + 40;
   }
 
   // Velocidade vertical que sobe e desce devagar, para pairar no lugar.

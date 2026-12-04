@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
-import { LARGURA, ALTURA, FONTE, TEXTO, SPRITE_JOGADOR, SPRITE_FLAMINGO, SPRITE_PATINETE, SPRITE_JACARE, CARROS } from '../config/constants.js';
+import { ALTURA, FONTE, TEXTO, SPRITE_JOGADOR, SPRITE_FLAMINGO, SPRITE_PATINETE, SPRITE_JACARE, CARROS } from '../config/constants.js';
 import { t, aplicarNoHtml } from '../i18n/idioma.js';
 import { criarBotoesToque } from '../input/BotoesToque.js';
 
 const IMAGENS = [
   'ceu', 'sol', 'predios', 'coqueiros_longe', 'coqueiros_perto', 'toldo', 'bala', 'clarao', 'chinelo', 'coco',
   'onda', 'saco', 'fumaca', 'martelo', 'beijo', 'celular', 'porao', 'lampada', 'estrela', 'bola_praia',
+  'ponta_selo', 'celular_dica',
 ];
 
 // Folhas de quadros: [chave (= nome do PNG), largura do quadro, altura do quadro].
@@ -32,6 +33,7 @@ const FOLHAS = [
   ['jacare', SPRITE_JACARE.largura, SPRITE_JACARE.altura],
   ['dinheiro', 12, 8],
   ['coracao', 10, 9],
+  ['selo_chefe', 28, 28],
 ];
 
 // Lista de quadros de `ini` até `fim` (inclusive).
@@ -66,9 +68,10 @@ export default class BootScene extends Phaser.Scene {
   }
 
   preload() {
-    const barra = this.add.rectangle(LARGURA / 2 - 133, ALTURA / 2, 0, 10, 0xff7ab0).setOrigin(0, 0.5);
-    this.add.rectangle(LARGURA / 2, ALTURA / 2, 272, 16).setStrokeStyle(1, 0xffd1e3);
-    this.add.text(LARGURA / 2, ALTURA / 2 - 26, t('boot.carregando'), { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffd1e3' }).setOrigin(0.5);
+    const meio = this.scale.width / 2;
+    const barra = this.add.rectangle(meio - 133, ALTURA / 2, 0, 10, 0xff7ab0).setOrigin(0, 0.5);
+    this.add.rectangle(meio, ALTURA / 2, 272, 16).setStrokeStyle(1, 0xffd1e3);
+    this.add.text(meio, ALTURA / 2 - 26, t('boot.carregando'), { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffd1e3' }).setOrigin(0.5);
     this.load.on('progress', (p) => (barra.width = 266 * p));
 
     this.load.setPath('assets/sprites/');

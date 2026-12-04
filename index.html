@@ -17,10 +17,13 @@
         overflow: hidden;
         touch-action: none;
         box-sizing: border-box;
-        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
         -webkit-user-select: none;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
+      }
+      @media (orientation: landscape) {
+        html, body { padding: 0; }
       }
       #jogo { width: 100%; height: 100%; }
       #jogo canvas { image-rendering: pixelated; }

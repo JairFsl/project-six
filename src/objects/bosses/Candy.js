@@ -92,7 +92,7 @@ export default class Candy extends Boss {
     const aviso = 600;
     this.sombraAbraco = this.criarSombra(alvoX, 48, aviso);
     this.agendar(aviso, () => {
-      const voo = 0.85;
+      const voo = 0.85 / CHEFE.velocidadeChao;
       this.setFlipX(alvoX > this.x);
       this.setFrame(QUADRO.investida);
       this.setVelocity((alvoX - this.x) / voo, -0.5 * GRAVIDADE * voo);
@@ -114,7 +114,7 @@ export default class Candy extends Boss {
       c.setDepth(PROF.projeteis);
       c.body.allowGravity = false;
       c.body.setSize(10, 9);
-      c.setVelocityX(dir * 170);
+      c.setVelocityX(dir * 170 * CHEFE.velocidadeChao);
       c.tipo = 'beijoChao';
     }
     this.setFrame(QUADRO.apaixonada);

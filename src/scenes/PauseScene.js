@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { LARGURA, ALTURA, FONTE, TEXTO } from '../config/constants.js';
+import { ALTURA, FONTE, TEXTO } from '../config/constants.js';
 import { t, alternarIdioma } from '../i18n/idioma.js';
 import { criarBotoes } from './botoesMenu.js';
 import { compartilhar } from './compartilhar.js';
+import { aoMudarLargura } from './tela.js';
 
 const OPCOES = ['pausa.continuar', 'pausa.reiniciar', 'pausa.idioma', 'compartilhar.botao'];
 const IDIOMA = 2;
@@ -17,16 +18,18 @@ export default class PauseScene extends Phaser.Scene {
   create(dados) {
     this.fase = dados.fase ?? 0;
     const abertoEm = this.time.now;
+    const meio = this.scale.width / 2;
+    aoMudarLargura(this, () => this.scene.restart(dados));
 
-    this.add.rectangle(0, 0, LARGURA, ALTURA, 0x1a0d33, 0.72).setOrigin(0);
+    this.add.rectangle(0, 0, this.scale.width, ALTURA, 0x1a0d33, 0.72).setOrigin(0);
     const estilo = (tam, cor) => ({ fontFamily: FONTE, fontSize: `${tam}px`, color: cor, align: 'center' });
     this.titulo = this.add
-      .text(LARGURA / 2, 96, '', { ...estilo(TEXTO.medio, '#ffe066'), stroke: '#ff3d8b', strokeThickness: 5 })
+      .text(meio, 96, '', { ...estilo(TEXTO.medio, '#ffe066'), stroke: '#ff3d8b', strokeThickness: 5 })
       .setOrigin(0.5);
-    this.dica = this.add.text(LARGURA / 2, ALTURA - 40, '', estilo(TEXTO.pequeno, '#9a7aa8')).setOrigin(0.5);
+    this.dica = this.add.text(meio, ALTURA - 40, '', estilo(TEXTO.pequeno, '#9a7aa8')).setOrigin(0.5);
 
-    const acoes = [() => this.continuar(), () => this.reiniciar(), () => alternarIdioma(this.game), () => compartilhar(this, LARGURA / 2, 128)];
-    const itens = OPCOES.map((_, i) => ({ x: LARGURA / 2, y: 160 + i * 42, texto: '' }));
+    const acoes = [() => this.continuar(), () => this.reiniciar(), () => alternarIdioma(this.game), () => compartilhar(this, meio, 128)];
+    const itens = OPCOES.map((_, i) => ({ x: meio, y: 160 + i * 42, texto: '' }));
     this.menu = criarBotoes(this, itens, { ...estilo(TEXTO.pequeno, '#ffffff'), padding: { x: 11, y: 8 } }, (i) => acoes[i]());
     this.atualizarTextos();
 

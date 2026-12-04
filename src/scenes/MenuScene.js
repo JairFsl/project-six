@@ -1,13 +1,16 @@
 import Phaser from 'phaser';
 import { FASES } from '../config/levels.js';
-import { LARGURA, CHAO_Y, TILE, FONTE, TEXTO, PROF } from '../config/constants.js';
+import { CHAO_Y, TILE, FONTE, TEXTO, PROF, CENAS } from '../config/constants.js';
 import Cenario from '../objects/Cenario.js';
 import { criarTecla, criarMouse } from '../objects/Teclas.js';
 import { t } from '../i18n/idioma.js';
 import { compartilhar } from './compartilhar.js';
+import { aoMudarLargura, margensSeguras, ehCelular } from './tela.js';
 
-// Menu inicial: título, chamada para começar, controles desenhados (no computador) e o botão
-// COMPARTILHAR no canto. Qualquer tecla, clique ou toque fora do botão começa um jogo novo; `?fase=N` no endereço começa direto na fase N (atalho de teste).
+// Menu inicial: título, chamada para começar, controles desenhados (no computador), o botão
+// COMPARTILHAR no canto e, no celular em pé, uma dica discreta para virar o celular (texto e um
+// celular desenhado girando de pé para deitado). Se a largura da
+// tela mudar (celular girado), o menu é montado de novo. Qualquer tecla, clique ou toque fora do botão começa um jogo novo; `?fase=N` no endereço começa direto na fase N (atalho de teste).
 export default class MenuScene extends Phaser.Scene {
   constructor() {
     super('Menu');
@@ -15,10 +18,13 @@ export default class MenuScene extends Phaser.Scene {
 
   create() {
     this.comecou = false;
+    const w = this.scale.width;
+    const meio = w / 2;
+    aoMudarLargura(this, () => !this.comecou && this.scene.restart());
     this.cenario = new Cenario(this);
     this.scrollFalso = 0;
 
-    for (let x = 0; x < LARGURA; x += TILE) {
+    for (let x = 0; x < w; x += TILE) {
       this.add.image(x, CHAO_Y, 'tiles', 0).setOrigin(0).setDepth(PROF.tiles);
       this.add.image(x, CHAO_Y + TILE, 'tiles', 1).setOrigin(0).setDepth(PROF.tiles);
       this.add.image(x, CHAO_Y + TILE * 2, 'tiles', 1).setOrigin(0).setDepth(PROF.tiles);
@@ -27,20 +33,21 @@ export default class MenuScene extends Phaser.Scene {
 
     const estilo = (tam, cor) => ({ fontFamily: FONTE, fontSize: `${tam}px`, color: cor });
 
-    this.add.text(LARGURA / 2 + 3, 70, t('menu.titulo'), { ...estilo(TEXTO.grande, '#3a1450'), align: 'center', lineSpacing: 0 }).setOrigin(0.5).setDepth(PROF.texto);
-    const titulo = this.add.text(LARGURA / 2, 67, t('menu.titulo'), { ...estilo(TEXTO.grande, '#ffe066'), align: 'center', lineSpacing: 0 }).setOrigin(0.5).setDepth(PROF.texto);
+    this.add.text(meio + 3, 70, t('menu.titulo'), { ...estilo(TEXTO.grande, '#3a1450'), align: 'center', lineSpacing: 0 }).setOrigin(0.5).setDepth(PROF.texto);
+    const titulo = this.add.text(meio, 67, t('menu.titulo'), { ...estilo(TEXTO.grande, '#ffe066'), align: 'center', lineSpacing: 0 }).setOrigin(0.5).setDepth(PROF.texto);
     titulo.setStroke('#ff3d8b', 5);
 
-    this.add.text(LARGURA / 2, 146, t('menu.sub1'), estilo(TEXTO.pequeno, '#ffd1e3')).setOrigin(0.5).setDepth(PROF.texto);
+    this.add.text(meio, 146, t('menu.sub1'), estilo(TEXTO.pequeno, '#ffd1e3')).setOrigin(0.5).setDepth(PROF.texto);
 
     const toque = this.sys.game.device.input.touch;
     const chamada = this.add
-      .text(LARGURA / 2, 208, toque ? t('menu.comecarToque') : t('menu.comecarTeclado'), estilo(TEXTO.pequeno, '#ffffff'))
+      .text(meio, 208, toque ? t('menu.comecarToque') : t('menu.comecarTeclado'), estilo(TEXTO.pequeno, '#ffffff'))
       .setOrigin(0.5)
       .setDepth(PROF.texto);
     this.tweens.add({ targets: chamada, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
     if (!toque) this.criarControles(236);
+    if (ehCelular() && window.matchMedia('(orientation: portrait)').matches) this.criarDicaCelular(meio);
 
     const comecar = () => {
       if (this.comecou) return;
@@ -61,16 +68,37 @@ export default class MenuScene extends Phaser.Scene {
     this.input.on('pointerdown', (_, sobre) => !sobre.includes(botao) && comecar());
   }
 
+  // Dica do celular em pé: texto "VIRE O CELULAR..." e, embaixo, o celular girando para deitado e voltando.
+  criarDicaCelular(x) {
+    this.add
+      .text(x, 240, t('menu.dicaPaisagem'), { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffd1e3', stroke: '#2b1654', strokeThickness: 3 })
+      .setOrigin(0.5)
+      .setAlpha(0.75)
+      .setDepth(PROF.texto);
+    const celular = this.add.image(x, 284, 'celular_dica').setScale(2).setAlpha(0.85).setDepth(PROF.texto);
+    this.tweens.add({
+      targets: celular,
+      angle: 90,
+      duration: CENAS.celularGirando,
+      ease: 'Sine.inOut',
+      hold: CENAS.celularParado,
+      repeatDelay: CENAS.celularParado,
+      yoyo: true,
+      repeat: -1,
+    });
+  }
+
   // Botão COMPARTILHAR no canto de cima à direita (rosa ao passar o mouse).
   criarBotaoCompartilhar() {
+    const x = this.scale.width - 12 - margensSeguras(this.game).dir;
     const botao = this.add
-      .text(LARGURA - 12, 12, t('compartilhar.botao'), { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffffff', backgroundColor: '#3a1450', padding: { x: 10, y: 6 } })
+      .text(x, 12, t('compartilhar.botao'), { fontFamily: FONTE, fontSize: `${TEXTO.pequeno}px`, color: '#ffffff', backgroundColor: '#3a1450', padding: { x: 10, y: 6 } })
       .setOrigin(1, 0)
       .setDepth(PROF.texto)
       .setInteractive({ useHandCursor: true });
     botao.on('pointerover', () => botao.setBackgroundColor('#ff3d8b'));
     botao.on('pointerout', () => botao.setBackgroundColor('#3a1450'));
-    botao.on('pointerdown', () => compartilhar(this, LARGURA - 12 - botao.width / 2, 12 + botao.height + 14));
+    botao.on('pointerdown', () => compartilhar(this, x - botao.width / 2, 12 + botao.height + 14));
     return botao;
   }
 
@@ -111,7 +139,7 @@ export default class MenuScene extends Phaser.Scene {
       g.container.add(g.rotulo);
     }
     const total = grupos.reduce((s, g) => s + g.largura, 0) + ESPACO_GRUPO * (grupos.length - 1);
-    let x = LARGURA / 2 - total / 2;
+    let x = this.scale.width / 2 - total / 2;
     for (const g of grupos) {
       g.container.x = x;
       x += g.largura + ESPACO_GRUPO;

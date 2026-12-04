@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { LARGURA, ALTURA, FONTE, TEXTO, CENAS } from '../config/constants.js';
+import { ALTURA, FONTE, TEXTO, CENAS } from '../config/constants.js';
 import { t, formatarDinheiro } from '../i18n/idioma.js';
 import { criarBotoes } from './botoesMenu.js';
+import { aoMudarLargura } from './tela.js';
 
 // Tela por cima da fase: derrota, GAME OVER da rota da pia, "FIM" (fim do jogo: sem botões, volta
 // sozinha para o menu) ou "CONTINUA..." (venceu a última fase que existe). Teclado: ↑ ↓ escolhem,
@@ -12,13 +13,15 @@ export default class ResultScene extends Phaser.Scene {
   }
 
   create(dados) {
+    const meio = this.scale.width / 2;
+    aoMudarLargura(this, () => this.scene.restart(dados));
     const estilo = (tam, cor) => ({ fontFamily: FONTE, fontSize: `${tam}px`, color: cor, align: 'center', lineSpacing: 8 });
     const titulo = (texto, cor, borda) =>
-      this.add.text(LARGURA / 2, 80, texto, { ...estilo(TEXTO.medio, cor), stroke: borda, strokeThickness: 5 }).setOrigin(0.5);
-    const linha = (y, texto, cor = '#ffd1e3') => this.add.text(LARGURA / 2, y, texto, estilo(TEXTO.pequeno, cor)).setOrigin(0.5);
+      this.add.text(meio, 80, texto, { ...estilo(TEXTO.medio, cor), stroke: borda, strokeThickness: 5 }).setOrigin(0.5);
+    const linha = (y, texto, cor = '#ffd1e3') => this.add.text(meio, y, texto, estilo(TEXTO.pequeno, cor)).setOrigin(0.5);
     const menu = { texto: t('resultado.menu'), acao: () => this.irPara('Menu') };
 
-    this.add.rectangle(0, 0, LARGURA, ALTURA, 0x1a0d33, 0.78).setOrigin(0);
+    this.add.rectangle(0, 0, this.scale.width, ALTURA, 0x1a0d33, 0.78).setOrigin(0);
 
     let opcoes;
     if (dados.gameOverPia) {
@@ -49,7 +52,7 @@ export default class ResultScene extends Phaser.Scene {
       opcoes = [{ texto: t('resultado.tentar'), acao: () => this.irPara('Level', { fase: dados.fase }) }, menu];
     }
 
-    const itens = opcoes.map((o, i) => ({ x: LARGURA / 2, y: 220 + i * 40, texto: o.texto }));
+    const itens = opcoes.map((o, i) => ({ x: meio, y: 220 + i * 40, texto: o.texto }));
     const botoes = criarBotoes(this, itens, { ...estilo(TEXTO.pequeno, '#ffffff'), padding: { x: 11, y: 8 } }, (i) => opcoes[i].acao());
 
     const k = this.input.keyboard;

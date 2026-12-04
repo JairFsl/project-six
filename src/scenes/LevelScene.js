@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ALTURA, LARGURA, TILE, JOGADOR, PROF, FONTE, TEXTO, VALOR_NOTA, VITORIA, INIMIGOS, CARROS, COR_CARRO_FUNDO, SPRITE_JOGADOR, MAPA, CHEFE } from '../config/constants.js';
+import { ALTURA, LARGURA, TILE, JOGADOR, PROF, FONTE, TEXTO, VALOR_NOTA, VITORIA, INIMIGOS, CARROS, COR_CARRO_FUNDO, SPRITE_JOGADOR, MAPA, CHEFE, TELA, SETA_CHEFE, CENAS, CAMERA_LUTA } from '../config/constants.js';
 import { FASES, CHAOS } from '../config/levels.js';
 import Controls from '../input/Controls.js';
 import Cenario from '../objects/Cenario.js';
@@ -15,8 +15,17 @@ import Candy from '../objects/bosses/Candy.js';
 import Presidiaria from '../objects/Presidiaria.js';
 import { fumaca, textoFlutuante, piscarBranco } from '../objects/efeitos.js';
 import { t, tr, formatarDinheiro } from '../i18n/idioma.js';
+import { aoMudarLargura, chaoExtra } from './tela.js';
 
 const CHEFES = { durval: Durval, neide: Neide, candy: Candy };
+
+// Quadro de cada chefe na folha selo_chefe (rosto no selo de chefe fora da tela).
+const SELO_CHEFE = { durval: 0, neide: 1, candy: 2 };
+
+// Colunas de chão a mais depois do fim do mapa e linhas a mais embaixo dele (só cenário), para a
+// tela larga e a câmera mais baixa do celular deitado não mostrarem o vazio.
+const COLUNAS_EXTRAS = Math.ceil((TELA.larguraMax - LARGURA) / 2 / TILE) + 2;
+const FUNDO_MAX = ALTURA + TELA.chaoExtraMax;
 
 // Fase jogável: monta o mapa a partir de `levels.js`, roda o trecho de plataforma, a arena do chefe,
 // a vitória (ou o fim do jogo) e a derrota. HP e dinheiro chegam pelos dados de `init`.
@@ -28,7 +37,10 @@ export default class LevelScene extends Phaser.Scene {
   init(dados) {
     this.indiceFase = dados.fase ?? 0;
     this.dados = FASES[this.indiceFase];
-    this.mapa = this.dados.mapa;
+    this.colunasMapa = this.dados.mapa[0].length;
+    this.mapa = this.dados.mapa.map((linha) => linha + (linha.at(-1) === '#' ? '#' : ' ').repeat(COLUNAS_EXTRAS));
+    const ultima = this.mapa.at(-1).replace(/[^#]/g, ' ');
+    while (this.mapa.length * TILE < FUNDO_MAX) this.mapa.push(ultima);
     this.linhas = this.mapa.length;
     this.colunas = this.mapa[0].length;
     this.arenaAtiva = false;
@@ -39,10 +51,14 @@ export default class LevelScene extends Phaser.Scene {
     this.direto = dados.direto ?? null;
     this.chefe = null;
     this.chefeAterrissou = false;
+    this.arenaEnquadrada = false;
+    this.mostrandoChefe = false;
+    this.mantendoChefe = false;
+    this.desvioCamera = 0;
   }
 
   create() {
-    const larguraMundo = this.colunas * TILE;
+    const larguraMundo = this.colunasMapa * TILE;
     this.physics.world.setBounds(0, 0, larguraMundo, ALTURA + 200);
     this.physics.world.setBoundsCollision(true, true, false, false);
 
@@ -61,12 +77,17 @@ export default class LevelScene extends Phaser.Scene {
     this.criarJogador();
 
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, larguraMundo, ALTURA);
+    this.descerChao();
     cam.startFollow(this.jogador, true, 0.15, 0.15, 0, 27);
     cam.setDeadzone(54, 80);
     cam.fadeIn(300, 43, 22, 84);
 
     this.criarColisoes();
+    this.criarSetaChefe();
+    aoMudarLargura(this, (largura) => {
+      this.cenario.redimensionar(largura);
+      this.descerChao();
+    });
     this.scene.launch('UI', { fase: this.dados, vida: this.jogador.vida, dinheiro: this.dinheiro });
 
     if (!this.direto) {
@@ -85,6 +106,16 @@ export default class LevelScene extends Phaser.Scene {
       this.game.events.off('jogo:escolha');
       this.scene.stop('UI');
     });
+  }
+
+  // Câmera da fase: no celular deitado ela desce `chaoExtra` px (mais chão embaixo, menos céu em
+  // cima) para os botões de toque ficarem só sobre o chão. `fundo` = y do mundo na borda de baixo da tela.
+  descerChao() {
+    this.chaoExtra = chaoExtra(this.game);
+    this.fundo = ALTURA + this.chaoExtra;
+    this.cenario.descer(this.chaoExtra);
+    if (this.arenaEnquadrada) this.enquadrarArena();
+    else if (!this.arenaAtiva) this.cameras.main.setBounds(0, this.chaoExtra, this.colunasMapa * TILE, ALTURA);
   }
 
   // Cria o jogador no início do mapa; vindo da fase anterior, ele entra andando pela esquerda,
@@ -203,7 +234,7 @@ export default class LevelScene extends Phaser.Scene {
         }
       }
     }
-    this.arenaX1 = this.colunas * TILE;
+    this.arenaX1 = this.colunasMapa * TILE;
     this.desenharAgua();
     this.desenharPlataformas();
     this.assarEstaticos();
@@ -295,7 +326,7 @@ export default class LevelScene extends Phaser.Scene {
       }
       const inicio = col;
       while (col < this.colunas && this.celula(col, this.linhaChao) !== '#') col += 1;
-      this.add.rectangle(inicio * TILE, y, (col - inicio) * TILE, ALTURA - y, MAPA.corAgua).setOrigin(0).setDepth(PROF.tiles);
+      this.add.rectangle(inicio * TILE, y, (col - inicio) * TILE, FUNDO_MAX - y, MAPA.corAgua).setOrigin(0).setDepth(PROF.tiles);
       for (let c = inicio; c < col; c++) {
         const marola = this.add.rectangle(c * TILE, y, TILE, 2, MAPA.corMarola).setOrigin(0).setDepth(PROF.tiles);
         this.tweens.add({ targets: marola, y: y + 2, duration: 700 + (c % 3) * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -513,9 +544,10 @@ export default class LevelScene extends Phaser.Scene {
     this.physics.add.existing(parede, true);
     this.physics.add.collider(this.jogador, parede);
 
-    cam.pan(this.arenaX0 + LARGURA / 2, ALTURA / 2, 600, 'Sine.easeInOut', false, (_, p) => {
+    cam.pan(this.xDaCameraNaArena(this.jogador.x), this.chaoExtra + ALTURA / 2, 600, 'Sine.easeInOut', false, (_, p) => {
       if (p !== 1) return;
-      cam.setBounds(this.arenaX0, 0, this.arenaX1 - this.arenaX0, ALTURA);
+      this.arenaEnquadrada = true;
+      this.enquadrarArena();
       this.inimigos.clear(true, true);
     });
 
@@ -523,6 +555,7 @@ export default class LevelScene extends Phaser.Scene {
       const Classe = CHEFES[this.dados.chefe];
       this.chefe = new Classe(this, this.chefeX, -10);
       this.chefe.setFlipX(false);
+      this.mostrarChefe();
       this.physics.add.collider(this.chefe, this.solidos, () => {
         if (this.chefeAterrissou) return;
         this.chefeAterrissou = true;
@@ -530,7 +563,7 @@ export default class LevelScene extends Phaser.Scene {
         fumaca(this, this.chefe.x, this.chefe.y, 8, 1.3);
         this.game.events.emit('hud:chefe-entrar', this.dados.nomeChefe, this.dados.descricaoChefe);
         if (this.dados.escolhaPia) this.time.delayedCall(1900, () => this.abrirEscolha());
-        else this.time.delayedCall(1400, () => this.chefe.comecar());
+        else this.time.delayedCall(1400, () => this.comecarLuta());
       });
       this.physics.add.overlap(this.jogador, this.chefe, () => {
         if (this.chefe.ativo) this.machucar(this.chefe.x);
@@ -542,6 +575,114 @@ export default class LevelScene extends Phaser.Scene {
         this.chefe.levarTiro(CHEFE.danoTiro);
       });
     });
+  }
+
+  // Câmera da arena: se a tela cabe a arena inteira, ela fica parada e centralizada (sobra cenário dos
+  // lados); se a tela é mais estreita (celular em pé), ela segue o jogador sem sair da arena.
+  enquadrarArena() {
+    const cam = this.cameras.main;
+    const larguraArena = this.arenaX1 - this.arenaX0;
+    if (cam.width >= larguraArena) {
+      cam.stopFollow();
+      const x0 = this.arenaX0 - (cam.width - larguraArena) / 2;
+      cam.setBounds(x0, this.chaoExtra, cam.width, ALTURA);
+      cam.setScroll(x0, this.chaoExtra);
+    } else {
+      cam.setBounds(this.arenaX0, this.chaoExtra, larguraArena, ALTURA);
+      cam.setDeadzone();
+      if (!this.mostrandoChefe) cam.startFollow(this.jogador, true, 0.15, 0.15, -this.desvioCamera, 27);
+    }
+  }
+
+  // Arena maior que a tela (celular em pé): a câmera segue o jogador e, depois que o chefe aparece
+  // na tela, se desloca na direção dele o necessário para mantê-lo na tela (até CAMERA_LUTA.limite).
+  // Se precisar de mais, volta a centralizar no jogador até o chefe aparecer de novo (o selo indica).
+  manterChefeNaTela() {
+    const cam = this.cameras.main;
+    const c = this.chefe;
+    let alvo = 0;
+    if (c?.active && !c.morto && !this.acabou) {
+      const dist = c.x - this.jogador.x;
+      const precisa = Math.max(0, Math.abs(dist) + c.displayWidth / 2 + CAMERA_LUTA.margemChefe - cam.width / 2);
+      if (precisa === 0) this.mantendoChefe = true;
+      else if (precisa > CAMERA_LUTA.limite) this.mantendoChefe = false;
+      if (this.mantendoChefe) alvo = Math.sign(dist) * precisa;
+    }
+    this.desvioCamera += (alvo - this.desvioCamera) * CAMERA_LUTA.suavidade;
+    cam.setFollowOffset(-this.desvioCamera, 27);
+  }
+
+  // Centro x da câmera mais perto de `x` sem a tela sair da arena.
+  xDaCameraNaArena(x) {
+    const meio = (this.arenaX0 + this.arenaX1) / 2;
+    const folga = Math.max(0, (this.arenaX1 - this.arenaX0 - this.cameras.main.width) / 2);
+    return Phaser.Math.Clamp(x, meio - folga, meio + folga);
+  }
+
+  // Se o chefe não cabe na tela junto com o jogador (celular em pé), a câmera vai até ele enquanto
+  // ele cai na arena e fica lá durante a apresentação e a fala inicial (ver comecarLuta).
+  mostrarChefe() {
+    const cam = this.cameras.main;
+    const v = cam.worldView;
+    const meia = this.chefe.displayWidth / 2;
+    if (this.chefeX - meia >= v.x && this.chefeX + meia <= v.right) return;
+    this.mostrandoChefe = true;
+    cam.stopFollow();
+    cam.pan(this.xDaCameraNaArena(this.chefeX), this.chaoExtra + ALTURA / 2, CENAS.cameraAteChefe, 'Sine.easeInOut', true);
+  }
+
+  // Volta a câmera do chefe para o jogador (se ela foi até o chefe) e depois chama `depois`.
+  voltarAoJogador(depois) {
+    if (!this.mostrandoChefe) {
+      depois?.();
+      return;
+    }
+    const cam = this.cameras.main;
+    cam.pan(this.xDaCameraNaArena(this.jogador.x), this.chaoExtra + ALTURA / 2, CENAS.cameraDeVolta, 'Sine.easeInOut', true, (_, p) => {
+      if (p < 1) return;
+      this.mostrandoChefe = false;
+      this.enquadrarArena();
+      depois?.();
+    });
+  }
+
+  // Começa a luta: o chefe faz a fala inicial e, quando ela acaba, a câmera volta ao jogador.
+  comecarLuta() {
+    this.chefe.comecar();
+    this.time.delayedCall(Math.max(0, (this.chefe.falaAte ?? 0) - this.time.now), () => this.voltarAoJogador());
+  }
+
+  // Indicador do chefe fora da tela: selo com o rosto dele (folha selo_chefe) e uma ponta amarela.
+  criarSetaChefe() {
+    const fixo = (img) => img.setScrollFactor(0).setDepth(PROF.texto).setVisible(false);
+    this.seloChefe = fixo(this.add.image(0, 0, 'selo_chefe', SELO_CHEFE[this.dados.chefe]));
+    this.pontaSelo = fixo(this.add.image(0, 0, 'ponta_selo').setOrigin(0.1, 0.5));
+  }
+
+  // Enquanto o chefe estiver fora da tela (da chegada dele na arena até ser derrotado), põe o selo na
+  // borda mais próxima dele, pulsando, com a ponta piscando e dando trancos na direção do chefe. O
+  // rosto espelha para olhar para o lado da ponta.
+  atualizarSetaChefe() {
+    const c = this.chefe;
+    const v = this.cameras.main.worldView;
+    const meiaL = c?.displayWidth / 2;
+    const naLuta = c?.active && this.chefeAterrissou && !c.morto && !this.acabou;
+    const fora = !!naLuta && (c.x + meiaL < v.x || c.x - meiaL > v.right || c.y < v.y);
+    this.seloChefe.setVisible(fora);
+    this.pontaSelo.setVisible(fora);
+    if (!fora) return;
+    const cfg = SETA_CHEFE;
+    const cy = c.y - c.displayHeight / 2;
+    const x = Phaser.Math.Clamp(c.x - v.x, cfg.margem, v.width - cfg.margem);
+    const y = Phaser.Math.Clamp(cy - v.y, cfg.topo, ALTURA - cfg.margem);
+    const angulo = Math.atan2(cy - (v.y + y), c.x - (v.x + x));
+    const onda = Math.abs(Math.sin((this.time.now / cfg.pulso) * Math.PI));
+    const dist = cfg.raio + cfg.tranco * onda;
+    this.seloChefe.setPosition(x, y).setScale(1 + cfg.crescer * onda).setFlipX(Math.cos(angulo) < 0);
+    this.pontaSelo
+      .setPosition(x + Math.cos(angulo) * dist, y + Math.sin(angulo) * dist)
+      .setRotation(angulo)
+      .setAlpha(Math.floor(this.time.now / cfg.pisca) % 2 ? 1 : 0.45);
   }
 
   // Chefe derrotado: reclama, joga o saco do aluguel e cai do mapa (no fim do jogo, é chutado).
@@ -574,7 +715,7 @@ export default class LevelScene extends Phaser.Scene {
   // Lado de onde a presidiária entra correndo (1 = pela esquerda) e o x de entrada fora da tela.
   entradaDaPresidiaria(dir) {
     const cam = this.cameras.main;
-    return dir > 0 ? cam.scrollX - 30 : cam.scrollX + LARGURA + 30;
+    return dir > 0 ? cam.scrollX - 30 : cam.scrollX + cam.width + 30;
   }
 
   // Fim do jogo: a presidiária entra correndo, chuta a chefe para fora do mapa (o saco do aluguel
@@ -600,8 +741,8 @@ export default class LevelScene extends Phaser.Scene {
   // Antes da luta final: a cena Escolha pergunta ENFRENTAR ou CONSERTAR A PIA (fase pausada).
   abrirEscolha() {
     this.game.events.once('jogo:escolha', (valor) => {
-      if (valor === 'pia') this.rotaDaPia();
-      else this.chefe.comecar();
+      if (valor === 'pia') this.voltarAoJogador(() => this.rotaDaPia());
+      else this.comecarLuta();
     });
     this.scene.pause();
     this.scene.launch('Escolha');
@@ -614,7 +755,7 @@ export default class LevelScene extends Phaser.Scene {
     this.travarJogador();
     this.chefe.anims.stop();
     this.chefe.setFrame(this.chefe.quadroQueda);
-    const dir = j.x - this.cameras.main.scrollX < LARGURA - 120 ? 1 : -1;
+    const dir = j.x - this.cameras.main.scrollX < this.cameras.main.width - 120 ? 1 : -1;
     const xEntrada = this.entradaDaPresidiaria(dir);
     this.time.delayedCall(500, () => {
       this.presidiaria = new Presidiaria(this, xEntrada, this.chaoY);
@@ -771,15 +912,17 @@ export default class LevelScene extends Phaser.Scene {
     const inimigos = this.inimigos.getChildren();
     for (let i = inimigos.length - 1; i >= 0; i--) inimigos[i].atualizar();
     if (this.chefe?.active) this.chefe.atualizar();
+    if (this.arenaEnquadrada && !this.mostrandoChefe && this.cameras.main.width < this.arenaX1 - this.arenaX0) this.manterChefeNaTela();
+    this.atualizarSetaChefe();
 
     const cam = this.cameras.main;
     for (const b of this.balas.getChildren()) {
-      if (b.active && (time > b.morreEm || b.x < cam.scrollX - 20 || b.x > cam.scrollX + LARGURA + 20)) this.sumirBala(b);
+      if (b.active && (time > b.morreEm || b.x < cam.scrollX - 20 || b.x > cam.scrollX + cam.width + 20)) this.sumirBala(b);
     }
     const projeteis = this.projeteis.getChildren();
     for (let i = projeteis.length - 1; i >= 0; i--) {
       const p = projeteis[i];
-      if (p.x < this.arenaX0 - 20 || p.x > this.arenaX1 + 20 || p.y > ALTURA + 40) p.destroy();
+      if (p.x < this.arenaX0 - 20 || p.x > this.arenaX1 + 20 || p.y > this.fundo + 40) p.destroy();
     }
 
     const j = this.jogador;
@@ -791,7 +934,7 @@ export default class LevelScene extends Phaser.Scene {
       j.setCollideWorldBounds(true);
     }
     if (j.noChao) this.ultimoLugarSeguro = { x: j.x, y: j.y };
-    if (j.y > ALTURA + 30) this.caiuNoBuraco(time);
+    if (j.y > this.fundo + 30) this.caiuNoBuraco(time);
     if (!this.arenaAtiva && j.x > this.arenaX0 + 24) this.ativarArena();
   }
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PROF, LARGURA, ALTURA, INIMIGOS } from '../config/constants.js';
+import { PROF, INIMIGOS } from '../config/constants.js';
 import { fumaca } from './efeitos.js';
 
 const CFG = INIMIGOS.bola;
@@ -23,13 +23,13 @@ export default class BolaPraia extends Phaser.Physics.Arcade.Sprite {
 
   get naTela() {
     const cam = this.scene.cameras.main;
-    return Math.abs(this.x - (cam.scrollX + LARGURA / 2)) < LARGURA / 2 - 20;
+    return Math.abs(this.x - (cam.scrollX + cam.width / 2)) < cam.width / 2 - 20;
   }
 
   // Chamado a cada quadro pela fase.
   atualizar() {
     if (!this.active) return;
-    if (this.y > ALTURA + 40) {
+    if (this.y > this.scene.fundo + 40) {
       this.destroy();
       return;
     }

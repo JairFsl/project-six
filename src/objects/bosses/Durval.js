@@ -8,11 +8,12 @@ const QUADRO = { parado: 0, preparo: 2, arremesso: 3, agachado: 4, pulo: 5 };
 const FALAS = {
   ola: { pt: 'ALUGUEL? QUE ALUGUEL?!\nEU JÁ PAGUEI!', en: 'RENT? WHAT RENT?!\nI ALREADY PAID!' },
   barrigada: { pt: 'SEGURA ESSA!', en: 'CATCH THIS!' },
+  coco: { pt: 'OLHA O COCO!', en: 'COCONUT COMING!' },
   bravo: { pt: 'AGORA EU\nFIQUEI BRAVO!', en: "NOW I'M\nREALLY MAD!" },
 };
 
 // Chefe 1 — Seu Durval, apto 101. Deve 3 meses e jura que "já pagou".
-// Ataques: chinelada (chinelos em arco), coco (rola cocos pelo chão; 3 tiros destroem) e, bravo,
+// Ataques: chinelada (2 chinelos em arco, 3 bravo), coco (rola cocos pelo chão; 3 tiros destroem) e, bravo,
 // barrigada (pula para o outro lado da arena e solta ondas de choque no chão).
 export default class Durval extends Boss {
   constructor(scene, x, y) {
@@ -30,15 +31,15 @@ export default class Durval extends Boss {
     this.agendar(2100, () => this.proximoAtaque());
   }
 
-  // Prepara o braço e arremessa 3 chinelos em arco (4 quando bravo).
+  // Prepara o braço e arremessa 2 chinelos em arco (3 quando bravo).
   chinelada() {
     this.olharParaJogador();
     this.anims.stop();
     this.setFrame(QUADRO.preparo);
     this.agendar(this.bravo ? 380 : 520, () => {
       this.setFrame(QUADRO.arremesso);
-      const espalhar = [-48, 0, 48, 96];
-      const qtd = this.bravo ? 4 : 3;
+      const espalhar = [0, -48, 48];
+      const qtd = this.bravo ? 3 : 2;
       for (let i = 0; i < qtd; i++) {
         this.agendar(i * 90, () => this.jogarChinelo(espalhar[i] * -this.direcaoJogador, 0.85 + i * 0.12));
       }
@@ -56,12 +57,13 @@ export default class Durval extends Boss {
     c.someAoAcertar = true;
   }
 
-  // Agacha e rola um coco pelo chão (dois quando bravo).
+  // Grita o aviso, agacha e rola um coco pelo chão (dois quando bravo).
   coco() {
     this.olharParaJogador();
     this.anims.stop();
     this.setFrame(QUADRO.agachado);
-    this.agendar(420, () => {
+    this.falar(tr(FALAS.coco), 1000);
+    this.agendar(600, () => {
       this.setFrame(QUADRO.arremesso);
       this.rolarCoco();
       if (this.bravo) this.agendar(650, () => this.rolarCoco());
@@ -71,14 +73,20 @@ export default class Durval extends Boss {
 
   rolarCoco() {
     const dir = this.flipX ? 1 : -1;
-    const c = this.scene.projeteis.create(this.x + dir * 26, this.scene.chaoY - 8, 'coco');
+    const c = this.scene.projeteis.create(this.x + dir * 28, this.scene.chaoY - 10, 'coco');
     c.setDepth(PROF.projeteis);
-    c.body.setCircle(6, 1, 1);
-    c.setVelocityX(dir * (this.bravo ? 185 : 140));
+    c.body.setCircle(8, 2, 2);
+    c.setVelocityX(dir * (this.bravo ? 185 : 140) * CHEFE.velocidadeChao);
     c.setAngularVelocity(dir * 420);
     c.tipo = 'coco';
     c.vida = 3;
     c.rola = true;
+    const poeira = this.scene.time.addEvent({
+      delay: 110,
+      loop: true,
+      callback: () => fumaca(this.scene, c.x - dir * 6, c.y + 4, 1, 0.6),
+    });
+    c.once('destroy', () => poeira.remove());
   }
 
   // Pula para o outro lado da arena; ao cair, solta as ondas de choque (aterrissar).
@@ -110,7 +118,7 @@ export default class Durval extends Boss {
       o.setDepth(PROF.projeteis);
       o.body.allowGravity = false;
       o.body.setSize(12, 10).setOffset(2, 4);
-      o.setVelocityX(dir * 210);
+      o.setVelocityX(dir * 210 * CHEFE.velocidadeChao);
       o.setFlipX(dir < 0);
       o.tipo = 'onda';
     }

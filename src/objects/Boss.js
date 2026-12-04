@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FONTE, TEXTO, PROF, ALTURA, GRAVIDADE, CHEFE } from '../config/constants.js';
+import { FONTE, TEXTO, PROF, GRAVIDADE, CHEFE } from '../config/constants.js';
 import { piscarBranco, fumaca } from './efeitos.js';
 
 // Base de todos os chefes (desenhados virados para a ESQUERDA; vida e pausas em CHEFE[textura]). Cada chefe define os ataques
@@ -54,9 +54,10 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     this.setFlipX(this.jogador.x > this.x);
   }
 
-  // delayedCall que é cancelado quando o chefe morre ou para (pararTudo).
+  // delayedCall que é cancelado quando o chefe morre ou para (pararTudo). O tempo é esticado por
+  // CHEFE.ritmo, então todo ataque e pausa do chefe fica no mesmo ritmo.
   agendar(ms, fn) {
-    const t = this.scene.time.delayedCall(ms, () => {
+    const t = this.scene.time.delayedCall(ms * CHEFE.ritmo, () => {
       if (!this.morto && this.active) fn();
     });
     this.timers.push(t);
@@ -123,44 +124,51 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
     return Phaser.Math.Clamp(this.jogador.x + desvioX, cena.arenaX0 + margem, cena.arenaX1 - margem);
   }
 
-  // Sombra de aviso no chão: cresce até o tamanho certo em `duracao` ms e pisca até ser destruída.
-  criarSombra(x, largura, duracao) {
+  // Sombra de aviso no chão: cresce até o tamanho certo em `duracao` ms (vezes CHEFE.ritmo, como
+  // `agendar`) e, com `piscar`, pisca até ser destruída. `altura`, `escalaInicial` e `opacidade` mudam o visual.
+  criarSombra(x, largura, duracao, { piscar = true, altura = 8, escalaInicial = 0.3, opacidade = 0.75 } = {}) {
     const cena = this.scene;
-    const sombra = cena.add.ellipse(x, cena.chaoY - 1, largura, 8, 0x1a0d33, 0.75).setDepth(PROF.projeteis).setScale(0.3);
+    const sombra = cena.add.ellipse(x, cena.chaoY - 1, largura, altura, 0x1a0d33, opacidade).setDepth(PROF.projeteis).setScale(escalaInicial);
     this.sombras.add(sombra);
     sombra.once('destroy', () => {
       this.sombras.delete(sombra);
       cena.tweens.killTweensOf(sombra);
     });
-    cena.tweens.add({ targets: sombra, scale: 1, duration: duracao });
-    cena.tweens.add({ targets: sombra, alpha: 0.35, duration: 160, yoyo: true, repeat: -1 });
+    cena.tweens.add({ targets: sombra, scale: 1, duration: duracao * CHEFE.ritmo });
+    if (piscar) cena.tweens.add({ targets: sombra, alpha: 0.35, duration: 160, yoyo: true, repeat: -1 });
     return sombra;
   }
 
   // Chuva de `qtd` objetos do alto: um sempre em cima do jogador e o resto espalhado com espaço
-  // para desviar. Cada um tem sombra de aviso por `aviso` ms (+ CHEFE.chuva.avisoExtra); `criar(x)`
-  // cria o objeto e a queda (velocidade e gravidade) vem de CHEFE.chuva.
+  // para desviar. Cada um tem sombra de aviso por `aviso` ms (+ CHEFE.chuva.avisoExtra) que continua
+  // crescendo durante a queda e fica cheia quando o objeto chega ao chão; `criar(x)` cria o objeto
+  // no alto e a queda (velocidade e gravidade) vem de CHEFE.chuva.
   // Devolve quanto tempo a chuva leva (para terminar o ataque).
   chuva(qtd, avisoBase, larguraSombra, criar) {
     const cena = this.scene;
-    const aviso = avisoBase + CHEFE.chuva.avisoExtra;
+    const cfg = CHEFE.chuva;
+    const aviso = avisoBase + cfg.avisoExtra;
+    const g = GRAVIDADE * cfg.gravidade;
+    const queda = (-cfg.queda + Math.sqrt(cfg.queda ** 2 + 2 * g * (cena.chaoY + 12))) / g * 1000;
+    const crescer = aviso + queda / CHEFE.ritmo;
+    const estilo = { piscar: false, altura: cfg.sombra.altura, escalaInicial: cfg.sombra.inicio, opacidade: cfg.sombra.opacidade };
     const lugares = [this.alvoNaArena(0, 16)];
     for (let tent = 0; lugares.length < qtd && tent < 60; tent++) {
       const x = Phaser.Math.Between(cena.arenaX0 + 20, cena.arenaX1 - 20);
-      if (lugares.every((l) => Math.abs(l - x) >= CHEFE.chuva.espaco)) lugares.push(x);
+      if (lugares.every((l) => Math.abs(l - x) >= cfg.espaco)) lugares.push(x);
     }
     lugares.forEach((x, i) => {
-      this.agendar(i * CHEFE.chuva.intervalo, () => {
-        const sombra = this.criarSombra(x, larguraSombra, aviso);
+      this.agendar(i * cfg.intervalo, () => {
+        const sombra = this.criarSombra(x, larguraSombra * cfg.sombra.largura, crescer, estilo);
         this.agendar(aviso, () => {
           const obj = criar(x);
-          obj.body.setGravityY(GRAVIDADE * (CHEFE.chuva.gravidade - 1));
-          obj.setVelocityY(CHEFE.chuva.queda);
+          obj.body.setGravityY(g - GRAVIDADE);
+          obj.setVelocityY(cfg.queda);
           obj.once('destroy', () => sombra.destroy());
         });
       });
     });
-    return aviso + qtd * CHEFE.chuva.intervalo + 600; // + tempo da queda dos últimos
+    return aviso + qtd * cfg.intervalo + queda / CHEFE.ritmo;
   }
 
   // Leva `dano` de um tiro; na metade da vida entra na fase 2 e, zerada, morre.
@@ -182,6 +190,7 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
   // Balão de fala em cima do chefe (sem sair da tela), que some depois de `ms`.
   falar(texto, ms = 1600) {
     this.balao?.destroy();
+    this.falaAte = this.scene.time.now + ms;
     const t = this.scene.add
       .text(this.x, this.y - this.displayHeight - 10, texto, {
         fontFamily: FONTE,
@@ -246,6 +255,6 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
   // Chamado a cada quadro pela fase.
   atualizar() {
     if (this.balao) this.balao.y = this.y - this.displayHeight - 10;
-    if (this.caindo && this.y - this.displayHeight > ALTURA + 20) this.destroy();
+    if (this.caindo && this.y - this.displayHeight > this.scene.fundo + 20) this.destroy();
   }
 }
