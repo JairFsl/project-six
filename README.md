@@ -17,7 +17,7 @@ enfrente o inquilino no fim.
   do mouse (ou C) atirar (segure para tiro contínuo), ESC pausa.
 - **Celular:** botões no rodapé da tela (◀ ▶ à esquerda, TIRO e ▲ à direita), com multitoque;
   pause no topo do jogo.
-- **Pause:** continuar, reiniciar a fase e trocar o idioma.
+- **Pause:** continuar, reiniciar a fase, voltar ao menu inicial, trocar o idioma e compartilhar.
 
 ## Rodar localmente
 Requer Node.js com Corepack e o gerenciador **pnpm** (a versão fica fixada em `packageManager`
@@ -31,7 +31,7 @@ pnpm preview     # serve a pasta dist/ para conferir o build
 - **No celular:** com `pnpm dev` rodando, abra o endereço "Network" do terminal no celular
   conectado à mesma rede Wi-Fi.
 - **Ir direto para uma fase:** acrescente `?fase=N` ao endereço (ex.: http://localhost:5173/?fase=3);
-  ao apertar qualquer tecla no menu, o jogo começa nela.
+  ao começar pelo menu (Enter, Espaço, setas, uma letra, clique ou toque), o jogo começa nela.
 
 ## Tecnologia
 Phaser 4 (Arcade Physics), Vite e JavaScript (ES modules). Fonte Jersey 10 (licença OFL).

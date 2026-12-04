@@ -7,10 +7,16 @@ import { t } from '../i18n/idioma.js';
 import { compartilhar } from './compartilhar.js';
 import { aoMudarLargura, margensSeguras, ehCelular } from './tela.js';
 
+// Teclas que começam o jogo no menu: letras de A a Z, Enter, Espaço e setas, sem Ctrl, Cmd ou Alt apertados.
+const TECLAS_EXTRAS = new Set(['Enter', 'NumpadEnter', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const teclaDeComecar = (e) =>
+  !e.ctrlKey && !e.metaKey && !e.altKey && (/^Key[A-Z]$/.test(e.code) || TECLAS_EXTRAS.has(e.code));
+
 // Menu inicial: título, chamada para começar, controles desenhados (no computador), o botão
-// COMPARTILHAR no canto e, no celular em pé, uma dica discreta para virar o celular (texto e um
-// celular desenhado girando de pé para deitado). Se a largura da
-// tela mudar (celular girado), o menu é montado de novo. Qualquer tecla, clique ou toque fora do botão começa um jogo novo; `?fase=N` no endereço começa direto na fase N (atalho de teste).
+// COMPARTILHAR no canto e, no celular em pé, uma dica para virar o celular (texto e um celular
+// girando). Se a largura da tela mudar, o menu é montado de novo. Começa um jogo novo com uma letra,
+// Enter, Espaço ou seta (teclaDeComecar), clique ou toque fora do botão; `?fase=N` no endereço começa direto na
+// fase N (atalho de teste).
 export default class MenuScene extends Phaser.Scene {
   constructor() {
     super('Menu');
@@ -64,7 +70,7 @@ export default class MenuScene extends Phaser.Scene {
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Level', { fase }));
     };
     const botao = this.criarBotaoCompartilhar();
-    this.input.keyboard.once('keydown', comecar);
+    this.input.keyboard.on('keydown', (e) => teclaDeComecar(e) && comecar());
     this.input.on('pointerdown', (_, sobre) => !sobre.includes(botao) && comecar());
   }
 
