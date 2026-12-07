@@ -1,5 +1,7 @@
 # Dia do Aluguel
 
+![Menu inicial do Dia do Aluguel com a demonstração dos controles](docs/menu_inicial.gif)
+
 Minigame de plataforma 2D para navegador, em pixel art 16 bits, com humor. Você é o cobrador e
 precisa receber o aluguel dos inquilinos atrasados num calçadão ao pôr do sol: atravesse cada
 fase desviando de flamingos, gaivotas, patinetes e jacarés, pegue o dinheiro pelo caminho e
